@@ -152,6 +152,22 @@ source of the version. A patch number stops at 100: after `1.0.100` the next ver
 not `1.0.101`. The build scripts accept a full version as well as a plain build number, which still
 means `1.0.<number>`, so old commands keep working.
 
+### Release scripts
+
+The scripts that build a release live in `scripts/release/` and take the version as an argument, so
+the title is never typed by hand:
+
+| Script | Purpose |
+| --- | --- |
+| `python scripts/release/package.py <version>` | packs the built binaries into `artifacts/release-<version>` |
+| `python scripts/release/create-release.py <version> [--notes <file>]` | creates the release with tag `alpha-v<version>` and title `StarTruckerMP <version>`, or updates it when it exists |
+| `python scripts/release/upload-assets.py <version>` | uploads the eight assets and skips the ones already attached |
+| `python scripts/release/rename-releases.py [--dry-run]` | renames every release to `StarTruckerMP <version from tag>` |
+
+`scripts/release/naming.py` is the only place that turns a tag into a version and a version into a
+title, and the CI workflow uses the same rule, so a release cannot fall back to the old `Alpha v0.x`
+names. The scripts read the GitHub token from `GITHUB_TOKEN` or from the git credential helper.
+
 ## Documentation
 
 | Topic | English | Polski |

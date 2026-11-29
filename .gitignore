@@ -403,3 +403,5 @@ FodyWeavers.xsd
 
 # Local tooling / workspace marker
 .freebuff/
+# Release tooling, kept despite the Visual Studio [Rr]elease/ rule above
+!scripts/release/

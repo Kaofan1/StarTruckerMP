@@ -116,7 +116,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: alpha-v${{ github.event.inputs.version || github.run_number }}
-          name: "Alpha v0.${{ github.event.inputs.version || github.run_number }}"
+          name: "StarTruckerMP ${{ github.event.inputs.version || format('0.{0}', github.run_number) }}"
           generate_release_notes: true
           files: |
             StarTruckerMP-bepinex-plugin-win-x64.zip
@@ -170,7 +170,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: alpha-v${{ github.event.inputs.version || github.run_number }}
-          name: "Alpha v0.${{ github.event.inputs.version || github.run_number }}"
+          name: "StarTruckerMP ${{ github.event.inputs.version || format('0.{0}', github.run_number) }}"
           generate_release_notes: true
           files: |
             StarTruckerMP-Launcher-win-x64.zip

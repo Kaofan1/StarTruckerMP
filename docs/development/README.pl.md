@@ -143,6 +143,22 @@ więc lista nie wraca już do starych nazw `Alpha v0.x`, a źródłem wersji poz
 `1.0.101`. Skrypty budujące przyjmują pełną wersję oraz sam numer builda, który nadal oznacza
 `1.0.<numer>`, więc stare polecenia działają bez zmian.
 
+### Skrypty wydania
+
+Skrypty tworzące wydanie leżą w `scripts/release/` i przyjmują wersję jako argument, więc tytułu nie
+wpisuje się już ręcznie:
+
+| Skrypt | Zadanie |
+| --- | --- |
+| `python scripts/release/package.py <wersja>` | pakuje zbudowane pliki do `artifacts/release-<wersja>` |
+| `python scripts/release/create-release.py <wersja> [--notes <plik>]` | tworzy wydanie z tagiem `alpha-v<wersja>` i tytułem `StarTruckerMP <wersja>`, a gdy wydanie już istnieje, aktualizuje je |
+| `python scripts/release/upload-assets.py <wersja>` | wysyła osiem assetów i pomija te już dołączone |
+| `python scripts/release/rename-releases.py [--dry-run]` | przemianowuje każde wydanie na `StarTruckerMP <wersja z tagu>` |
+
+`scripts/release/naming.py` to jedyne miejsce, które zamienia tag na wersję, a wersję na tytuł, i ten
+sam wzór stosuje workflow CI, więc wydanie nie wróci już do starych nazw `Alpha v0.x`. Skrypty czytają
+token GitHuba z `GITHUB_TOKEN` albo z pomocnika danych logowania gita.
+
 ## Dokumentacja
 
 | Temat | English | Polski |
