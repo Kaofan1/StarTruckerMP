@@ -111,78 +111,99 @@ internal static class SteamAuthHelper
     /// </summary>
     private static void Send(ulong steamId, string ticketHex)
     {
-        var url = $"https://{App.ServerAddress.Value}:{App.ServerPort.Value}/api/auth/steam";
-        try
+        // Starting the game before the server is the normal case, so an unreachable server is
+        // reported once with the address instead of a stack trace on every attempt. The loop
+        // replaces the old recursion, which also grew the stack with each retry.
+        var delay = TimeSpan.FromSeconds(5);
+        var unreachableReported = false;
+
+        while (true)
         {
-            var cmd = new SteamAuthCmd
-            {
-                SteamId = steamId,
-                Ticket = ticketHex
-            };
+            var address = $"{App.ServerAddress.Value}:{App.ServerPort.Value}";
+            var url = $"https://{address}/api/auth/steam";
 
-            using var content = new StringContent(JsonSerializer.Serialize(cmd), Encoding.UTF8, "application/json");
-            using var request = new HttpRequestMessage(HttpMethod.Post, url);
-            request.Content = content;
-            using var response = HttpFactory.Create().Send(request);
-
-            Log.LogInfo("[Auth] Steam server responded " + (int)response.StatusCode);
-            if (response.StatusCode != HttpStatusCode.OK)
+            try
             {
-                Log.LogWarning("[Auth] Steam authentication failed, retrying in 5 seconds...");
-                Thread.Sleep(5000);
-                Send(steamId, ticketHex);
+                var cmd = new SteamAuthCmd
+                {
+                    SteamId = steamId,
+                    Ticket = ticketHex
+                };
+
+                using var content = new StringContent(JsonSerializer.Serialize(cmd), Encoding.UTF8, "application/json");
+                using var request = new HttpRequestMessage(HttpMethod.Post, url);
+                request.Content = content;
+                using var response = HttpFactory.Create().Send(request);
+
+                if (response.StatusCode != HttpStatusCode.OK)
+                {
+                    Log.LogWarning(
+                        $"[Auth] {address} answered {(int)response.StatusCode}; trying again in {delay.TotalSeconds:0} s.");
+                    Thread.Sleep(delay);
+                    delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 30));
+                    continue;
+                }
+
+                unreachableReported = false;
+                delay = TimeSpan.FromSeconds(5);
+
+                using var stream = response.Content.ReadAsStream();
+                var body = JsonSerializer.Deserialize<TicketAuthenticationDto>(stream, App.JsonReaderOptions);
+                if (body == null)
+                {
+                    var rawResult = response.Content.ReadAsStringAsync().Result;
+                    App.Log.LogError($"[Auth] Failed to parse Steam auth response body. Content: {rawResult}");
+                    return;
+                }
+
+                if (body.Token == null)
+                {
+                    var rawResult = response.Content.ReadAsStringAsync().Result;
+                    App.Log.LogError($"[Auth] Token was empty. Content: {rawResult}");
+                    return;
+                }
+
+                // The token is a credential: it is stored for the session and never written to
+                // the log, which is copied into bug reports.
+                PlayerState.Token = body.Token;
+
+                if (!string.IsNullOrEmpty(body.ServerPublicKey))
+                {
+                    try
+                    {
+                        PlayerState.ServerPublicKey = Convert.FromBase64String(body.ServerPublicKey);
+                        App.Log.LogInfo("[Auth] Steam - server public key stored for ECDH.");
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Log.LogError("[Auth] Steam - failed to decode server public key: " + ex.Message);
+                    }
+                }
+                else
+                {
+                    App.Log.LogWarning("[Auth] Steam - server did not return a public key; UDP encryption will not be established.");
+                }
+
+                App.Log.LogInfo($"[Auth] Steam login accepted by {address}.");
+
+                // The token is handed to the overlay process and nothing else happens: the HUD must
+                // not load a page, and must not show a window, until the player presses F2.
+                OverlayManager.SetSessionToken(body.Token);
                 return;
             }
-
-            using var stream = response.Content.ReadAsStream();
-            var body = JsonSerializer.Deserialize<TicketAuthenticationDto>(stream, App.JsonReaderOptions);
-            if (body == null)
+            catch (Exception ex)
             {
-                var rawResult = response.Content.ReadAsStringAsync().Result;
-                App.Log.LogError($"[Auth] Failed to parse Steam auth response body. Content: {rawResult}");
-                return;
-            }
-            
-            App.Log.LogInfo($"[Auth] Steam token: {body.Token}");
-            if (body.Token == null)
-            {
-                var rawResult = response.Content.ReadAsStringAsync().Result;
-                App.Log.LogError($"[Auth] Token was empty. Content: {rawResult}");
-            }
-
-            if (body.Token == null) return;
-            
-            PlayerState.Token = body.Token;
-
-            if (!string.IsNullOrEmpty(body.ServerPublicKey))
-            {
-                try
+                if (!unreachableReported)
                 {
-                    PlayerState.ServerPublicKey = Convert.FromBase64String(body.ServerPublicKey);
-                    App.Log.LogInfo("[Auth] Steam - server public key stored for ECDH.");
-                }
-                catch (Exception ex)
-                {
-                    App.Log.LogError("[Auth] Steam - failed to decode server public key: " + ex.Message);
+                    unreachableReported = true;
+                    Log.LogWarning(
+                        $"[Auth] No server at {address}. Start the server, or set its address in the F2 multiplayer panel; retrying quietly.");
+                    Log.LogDebug(ex);
                 }
             }
-            else
-            {
-                App.Log.LogWarning("[Auth] Steam - server did not return a public key; UDP encryption will not be established.");
-            }
-            
-            // The token is handed to the overlay process and nothing else happens: the HUD must
-            // not load a page, and must not show a window, until the player presses F2.
-            OverlayManager.SetSessionToken(body.Token);
-        }
-        catch (Exception ex)
-        {
-            Log.LogError($"[Auth] Steam HTTP request failed: ({url})");
-            Log.LogError(ex);
 
-            Log.LogWarning("[Auth] Steam authentication failed, retrying in 5 seconds...");
-            Thread.Sleep(5000);
-            Send(steamId, ticketHex);
+            Thread.Sleep(delay);
+            delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 30));
         }
     }
 }
