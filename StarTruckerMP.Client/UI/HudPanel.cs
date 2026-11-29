@@ -10,9 +10,10 @@ namespace StarTruckerMP.Client.UI;
 
 /// <summary>
 /// The small in-game panel F2 shows: the server name, whether the game is connected, how many
-/// players are online and which network id this player has. It is a local page like the server
-/// browser, so it works in the main menu and in a session, and it stays click-through because it
-/// only displays state.
+/// players are online and which network id this player has. It is a session board, not a menu
+/// page: F2 opens it only while a multiplayer session is connected, the main menu keeps the
+/// Multiplayer button for picking a server, and the panel hides itself when the session ends. It
+/// stays click-through because it only displays state.
 /// </summary>
 internal static class HudPanel
 {

@@ -52,8 +52,16 @@ public class Network
 
     public static int NetId => _netId;
 
-    /// <summary>True between the protocol welcome and the peer disconnect.</summary>
-    public static bool IsConnected => _handshakeCompleted;
+    /// <summary>
+    /// True between the protocol welcome and the peer disconnect. The live peer state is part of
+    /// the answer: a session the game left without closing the socket would otherwise keep
+    /// reporting a connection that no longer exists.
+    /// </summary>
+    public static bool IsConnected =>
+        _handshakeCompleted &&
+        _client is { IsRunning: true } &&
+        _server is not null &&
+        (_server.ConnectionState & ConnectionState.Connected) == ConnectionState.Connected;
 
     /// <summary>Players online, this one included, as the server reported them.</summary>
     public static int PlayerCount => _handshakeCompleted ? _peers.Count + 1 : 0;
@@ -66,6 +74,51 @@ public class Network
     /// so this is the one signal that the player actually wants to play online.
     /// </summary>
     public static void RequestConnect() => _connectRequested = true;
+
+    /// <summary>
+    /// Ends the session state. Going back to the main menu does not close the UDP connection by
+    /// itself, so the next save would still see the old handshake and F2 would open the panel in a
+    /// singleplayer game. The disconnect asked for here clears the state through the normal
+    /// listener, which is also what stops the polling thread.
+    /// </summary>
+    public static void ResetSession(string reason)
+    {
+        App.Log.LogInfo("[Network] Ending the session: " + reason);
+
+        _connectRequested = false;
+        _isInitialized = false;
+        _reportedOfflineLoad = false;
+
+        if (_server is null)
+        {
+            ClearSessionState();
+            return;
+        }
+
+        try
+        {
+            _server.Disconnect();
+        }
+        catch (Exception exception)
+        {
+            App.Log.LogWarning("[Network] Could not close the server connection: " + exception.Message);
+            ClearSessionState();
+        }
+    }
+
+    /// <summary>
+    /// Clears the local view of the session without touching the polling thread, which stops on
+    /// its own once the peer reports the disconnect.
+    /// </summary>
+    private static void ClearSessionState()
+    {
+        _handshakeCompleted = false;
+        _netId = -1;
+        _peers.Clear();
+        _sessionCipher?.Dispose();
+        _sessionCipher = null;
+        OnDisconnected?.Invoke();
+    }
     
     /// <summary>
     /// This should only run once, on plugin startup.
@@ -468,7 +521,17 @@ public class Network
     {
         App.Log.LogInfo($"Disconnected from server {peer.Address}:{peer.Port} ({disconnectInfo.Reason})");
         _handshakeCompleted = false;
+        _netId = -1;
         _peers.Clear();
+
+        // The session key belongs to the connection that just ended. Keeping it would encrypt the
+        // next session with the old key, so every packet of a reconnect would fail.
+        _sessionCipher?.Dispose();
+        _sessionCipher = null;
+
+        // A later offline save should report itself again instead of staying silent.
+        _reportedOfflineLoad = false;
+
         OnDisconnected?.Invoke();
     }
 

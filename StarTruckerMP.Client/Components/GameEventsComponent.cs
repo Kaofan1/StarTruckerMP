@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json.Serialization;
 using System.Threading;
 using Il2CppInterop.Runtime.Attributes;
+using StarTruckerMP.Client.Patches;
 using StarTruckerMP.Client.Synchronization;
 using StarTruckerMP.Client.UI;
 using StarTruckerMP.Shared;
@@ -266,6 +267,9 @@ public class GameEventsComponent : MonoBehaviour
     }
 
     private bool _subscribedToSectorArrival = false;
+
+    private bool _inMainMenu;
+    private float _mainMenuSince;
     
     private void Update()
     {
@@ -275,6 +279,7 @@ public class GameEventsComponent : MonoBehaviour
         // of the pose instead of touching the game objects themselves.
         CapturePoses();
         CheckSceneBoundObjects();
+        CheckMainMenuSession();
 
         if (SectorPersistence.instance && !_subscribedToSectorArrival)
         {
@@ -316,7 +321,7 @@ public class GameEventsComponent : MonoBehaviour
                     // The panel is a multiplayer status board. A save loaded outside the
                     // Multiplayer flow has no session, so F2 does nothing there instead of
                     // covering the game with a panel that only says "disconnected".
-                    if (Network.IsConnected)
+                    if (Network.IsConnected && !_inMainMenu)
                     {
                         App.Log.LogInfo("[Hud] F2 => toggle panel");
                         HudPanel.Toggle();
@@ -515,6 +520,34 @@ public class GameEventsComponent : MonoBehaviour
     /// every reference to the previous scene is dropped here and a surviving truck is reported
     /// loudly instead of being left to spam.
     /// </summary>
+    /// <summary>
+    /// The main menu means the player left the world, and leaving the world does not close the UDP
+    /// connection by itself. The session is ended after the menu has been up for a moment, so a
+    /// save loaded from the normal menu cannot inherit the old handshake and keep F2 alive in
+    /// singleplayer. The delay keeps a menu that is still fading out from cutting a live session.
+    /// </summary>
+    private void CheckMainMenuSession()
+    {
+        if (!MainMenuButtons.HasMainMenu)
+        {
+            _inMainMenu = false;
+            _mainMenuSince = 0f;
+            return;
+        }
+
+        if (!_inMainMenu)
+        {
+            _inMainMenu = true;
+            _mainMenuSince = Time.unscaledTime;
+            HudPanel.Hide();
+        }
+
+        if (Time.unscaledTime - _mainMenuSince < 2f || !Network.IsConnected)
+            return;
+
+        Network.ResetSession("the player is back in the main menu");
+    }
+
     private void CheckSceneBoundObjects()
     {
         var scene = SceneManager.GetActiveScene();

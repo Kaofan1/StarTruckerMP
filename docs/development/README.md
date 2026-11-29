@@ -97,7 +97,9 @@ server port.
 The server list and the HUD are two separate overlay processes, each with its own IPC pipe and window:
 the `Multiplayer` button opens the server list in one, and `F2` toggles the small panel in the other with
 the server name, the connection state, the online player count and this player's network id. The panel is a
-session board only: F2 is ignored in a save loaded without multiplayer, and a dropped connection hides it.
+session board only: F2 is ignored in a save loaded without multiplayer and in the main menu, a dropped
+connection hides it, and going back to the main menu ends the session state so the next save cannot
+inherit the old handshake.
 Both pages
 are served by the plugin and keep their click-through or interactive behaviour independently, so opening
 one never replaces the page of the other. The name and the capacity come from the public

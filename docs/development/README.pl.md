@@ -91,7 +91,8 @@ serwera.
 Lista serwerów i HUD to dwa osobne procesy overlaya, każdy z własną rurą IPC i własnym oknem: przycisk
 `Multiplayer` otwiera listę serwerów w jednym, a `F2` włącza w drugim mały panel z nazwą serwera, stanem
 połączenia, liczbą graczy online i identyfikatorem sieciowym tego gracza. Panel istnieje tylko w sesji:
-w zapisie wczytanym bez Multiplayera F2 jest ignorowane, a zerwane połączenie chowa panel. Obie strony są serwowane przez
+w zapisie wczytanym bez Multiplayera i w menu głównym F2 jest ignorowane, zerwane połączenie chowa
+panel, a powrót do menu kończy stan sesji, więc kolejny zapis nie odziedziczy starego handshake'a. Obie strony są serwowane przez
 plugin i niezależnie od siebie pozostają click-through albo interaktywne, więc otwarcie jednej nigdy nie
 podmienia strony drugiej. Nazwa i limit miejsc pochodzą z publicznego endpointu `/status/summary` serwera,
 a sam licznik z protokołu, który raportuje każdego podłączonego gracza, więc podczas sesji nigdy go nie brakuje.

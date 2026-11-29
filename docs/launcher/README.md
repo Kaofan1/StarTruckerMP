@@ -118,7 +118,8 @@ wybiera się w grze, w panelu **Multiplayer** (pozycja w menu głównym albo F9 
 publiczny katalog i przyjmuje też adres wpisany ręcznie. Wybór serwera otwiera tam listę zapisów,
 a wczytany zapis łączy się z tym serwerem; overlay i panel F2 pojawiają się w sektorze. W zapisie
 wczytanym bez Multiplayera F2 nic nie robi, a zerwane połączenie chowa panel, więc w singleplayerze nigdy
-nie widać planszy multiplayer.
+nie widać planszy multiplayer. W menu głównym F2 też się nie otwiera, bo od wyboru serwera jest tam
+przycisk Multiplayer, a wyjście ze świata kończy stan sesji, więc kolejny zapis go nie odziedziczy.
 
 Adres wybrany w grze jest zapisywany w `BepInEx\config\StarTruckerMP.Client.cfg` i launcher go nie
 zmienia, więc kolejne **GRAJ** pamięta ostatni serwer. Host i port katalogu, z którego korzysta panel,
