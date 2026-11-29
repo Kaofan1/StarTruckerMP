@@ -211,22 +211,24 @@ session fills. Entries expire after three minutes without a beat, the first anno
 is accepted once per second, and a wrong token is rejected with 403 so a listing cannot be hijacked.
 
 `GET /directory/servers?q=freight` returns the public list (`name`, `host`, `port`, `players`,
-`capacity`, `description`, `lastSeenSeconds`); the same list is what the launcher's **DEDICATED
-SERVERS** browser shows. The launcher fills the PING column itself by timing a status request to
-`host:port`. The directory lives in memory, so after a hub restart servers re-register with
-their next heartbeat and receive a new id.
+`capacity`, `description`, `lastSeenSeconds`); the same list is what the **Multiplayer** panel inside
+the game shows. The panel fills the PING column itself by timing a status request to `host:port`. The
+directory lives in memory, so after a hub restart servers re-register with their next heartbeat and
+receive a new id.
 
-`GET /status/summary` returns `{"players":3,"capacity":8}`: counts only, no names, so it needs no
-session token. The in-game panel reads it to show how full the server is.
+`GET /status/summary` returns `{"name":"Freight Co","players":3,"capacity":8}`: the server name and
+counts only, no player names, so it needs no session token. The in-game F2 panel reads it to show the
+server name and how full the server is.
 
 ## Connecting players
 
-1. Install the launcher from Releases and open the **Server bookmarks** card.
-2. Click **Add**, enter a name, the server IP or host name and port `7777`, then **Save server**.
-3. Click **Install**, then **PLAY**. The launcher writes the address into
-   `BepInEx/config/StarTruckerMP.Client.cfg` before every launch.
+1. Install the launcher from Releases and click **Install**, then **PLAY**.
+2. In the game open the **Multiplayer** panel (main menu entry or F9) and pick the server there,
+   either from the directory or by typing `IP:7777`.
+3. The panel opens the save list; the loaded save connects to that server.
 
-Manual players edit `[Connection] ServerAddress` and `ServerPort` in that file instead.
+The panel writes the address into `BepInEx/config/StarTruckerMP.Client.cfg`; manual players edit
+`[Connection] ServerAddress` and `ServerPort` in that file instead.
 
 ## Troubleshooting
 

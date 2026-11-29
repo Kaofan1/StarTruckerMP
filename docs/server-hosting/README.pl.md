@@ -209,21 +209,23 @@ sesji. Wpis wygasa po trzech minutach bez heartbeatu, pierwsze zgłoszenie z dan
 przyjmowane raz na sekundę, a zły token kończy się kodem 403, więc nie da się przejąć cudzego wpisu.
 
 `GET /directory/servers?q=freight` zwraca publiczną listę (`name`, `host`, `port`, `players`,
-`capacity`, `description`, `lastSeenSeconds`); to samo pokazuje przeglądarka **SERWERY DEDYKOWANE**
-w launcherze. Kolumnę PING launcher wypełnia sam, mierząc czas odpowiedzi na `host:port`. Katalog trzyma wpisy w pamięci, więc po restarcie huba serwery zarejestrują się ponownie
-następnym heartbeatem i dostaną nowe id.
+`capacity`, `description`, `lastSeenSeconds`); to samo pokazuje panel **Multiplayer** w grze. Kolumnę
+PING panel wypełnia sam, mierząc czas odpowiedzi na `host:port`. Katalog trzyma wpisy w pamięci, więc
+po restarcie huba serwery zarejestrują się ponownie następnym heartbeatem i dostaną nowe id.
 
-`GET /status/summary` zwraca `{"players":3,"capacity":8}`: same liczby, bez nicków, więc nie wymaga
-tokenu sesji. Panel w grze czyta go, żeby pokazać zapełnienie serwera.
+`GET /status/summary` zwraca `{"name":"Freight Co","players":3,"capacity":8}`: nazwę serwera i same
+liczby, bez nicków, więc nie wymaga tokenu sesji. Panel F2 w grze czyta go, żeby pokazać nazwę serwera
+i jego zapełnienie.
 
 ## Podłączanie graczy
 
-1. Zainstaluj launcher z Releases i otwórz kartę **Zakładki serwerów**.
-2. Kliknij **Dodaj**, wpisz nazwę, IP lub host serwera i port `7777`, potem **Zapisz serwer**.
-3. Kliknij **Zainstaluj**, a następnie **GRAJ**. Launcher zapisuje adres do
-   `BepInEx/config/StarTruckerMP.Client.cfg` przed każdym uruchomieniem.
+1. Zainstaluj launcher z Releases, kliknij **Zainstaluj**, a następnie **GRAJ**.
+2. W grze otwórz panel **Multiplayer** (pozycja w menu głównym albo F9) i wybierz serwer z katalogu
+   albo wpisz `IP:7777`.
+3. Panel otwiera listę zapisów; wczytany zapis łączy się z tym serwerem.
 
-Gracze instalujący ręcznie edytują `[Connection] ServerAddress` i `ServerPort` w tym pliku.
+Panel zapisuje adres w `BepInEx/config/StarTruckerMP.Client.cfg`; gracze instalujący ręcznie edytują
+`[Connection] ServerAddress` i `ServerPort` w tym pliku.
 
 ## Rozwiązywanie problemów
 

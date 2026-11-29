@@ -23,11 +23,10 @@ gracz uruchamia jeden plik `StarTruckerMP-Setup.exe`, a launcher robi resztę:
 2. Uruchom instalator. Instaluje się **per-user** (`%LOCALAPPDATA%\StarTruckerMP`), więc nie wymaga uprawnień administratora.
 3. Uruchom **Star Trucker Multiplayer** z menu Start (skrót na pulpicie jest opcjonalny).
 4. Sprawdź, czy launcher poprawnie wykrył grę. Jeśli nie - kliknij **Choose folder…** i wskaż katalog z `Star Trucker.exe`.
-5. Dodaj serwer (**Add**), wpisz nazwę, host i port, zapisz (**Save server**).
-6. Zamknij grę i kliknij **Zainstaluj** w karcie **STATUS MODA**. Ten przycisk uzupełnia tylko brakujące
+5. Zamknij grę i kliknij **Zainstaluj** w karcie **STATUS MODA**. Ten przycisk uzupełnia tylko brakujące
    elementy; **Napraw mod** usuwa folder pluginu i wgrywa klienta od nowa, a **Odinstaluj** usuwa moda
    z folderu gry. Poczekaj na komunikat „Multiplayer mod is ready.”.
-7. Kliknij **PLAY**. Gra wystartuje przez Steam, a po wejściu do sektora pojawi się overlay i połączenie z serwerem.
+6. Kliknij **GRAJ**. Gra wystartuje przez Steam; serwer wybierzesz w panelu Multiplayera w grze, a potem wczytasz zapis.
 
 > [!NOTE]
 > Pierwsze uruchomienie po instalacji moda trwa dłużej - BepInEx generuje wtedy biblioteki interop dla IL2CPP
@@ -106,25 +105,16 @@ Potem ten sam przycisk zmienia się w **Włącz** i przywraca plugin na miejsce.
 to plugin StarTruckerMP i jego nie da się tu usunąć ani wyłączyć (służy do tego **Odinstaluj**
 w karcie STATUS MODA).
 
-## Wyszukiwarka serwerów dedykowanych
+## Dołączanie do serwera
 
-Karta **SERWERY DEDYKOWANE** czyta publiczny katalog serwerów. Podaj host i port serwera, który ten
-katalog hostuje, wpisz nazwę lub host w polu szukania i kliknij **Szukaj** albo naciśnij Enter.
-Wyniki są tabelą jak w przeglądarce serwerów: nazwa, gracze i ping mierzony przez launcher, a kliknięcie
-nagłówka sortuje według tej kolumny (drugie kliknięcie odwraca kolejność). Ping po pierwszym kliknięciu
-pokazuje najlepsze łącza, po drugim najgorsze. Kliknij serwer dwukrotnie, żeby zapisać go w zakładkach
-i móc kliknąć **GRAJ**.
+Launcher tylko uruchamia grę: **GRAJ** startuje Star Trucker przez Steam tak jak dotychczas. Serwer
+wybiera się w grze, w panelu **Multiplayer** (pozycja w menu głównym albo F9 w sesji), który pokazuje
+publiczny katalog i przyjmuje też adres wpisany ręcznie. Wybór serwera otwiera tam listę zapisów,
+a wczytany zapis łączy się z tym serwerem; overlay i panel F2 pojawiają się w sektorze.
 
-Serwer dedykowany zainstalowany na tym komputerze zgłasza się do własnego katalogu, więc wpisanie
-`127.0.0.1` i portu `7777` wystarcza, żeby zobaczyć go w wynikach bez dodatkowej konfiguracji serwera.
-**Odśwież** powtarza wyszukiwanie z tym samym zapytaniem, więc lista pokazuje aktualną liczbę graczy.
-Zaznaczony serwer trafia też do pola **Serwer dedykowany** w karcie **POŁĄCZENIE**, gdzie przycisk
-**Połącz** dopisuje go do zakładek, ustawia jako wybrany i od razu uruchamia grę z jego adresem.
-
-Host i port katalogu są zapamiętywane w `launcher.json`, więc wystarczy wpisać je raz. Katalog może
-działać na certyfikacie self-signed, bo launcher czyta wyłącznie publiczne dane; gdy https nie
-odpowie, próbuje jeszcze http. Sam katalog hostuje dowolny serwer StarTruckerMP, opis endpointów
-jest w [dokumentacji hostingu](../server-hosting/README.pl.md).
+Adres wybrany w grze jest zapisywany w `BepInEx\config\StarTruckerMP.Client.cfg` i launcher go nie
+zmienia, więc kolejne **GRAJ** pamięta ostatni serwer. Host i port katalogu, z którego korzysta panel,
+opisuje [dokumentacja hostingu](../server-hosting/README.pl.md).
 
 ## Lokalny serwer
 
@@ -183,10 +173,10 @@ wartości, których nie zarządza, np. wzmocnienie radia) i usuwa stary folder `
 
 | Plik | Znaczenie |
 | --- | --- |
-| `%APPDATA%\StarTruckerMP\launcher.json` | lista serwerów, ścieżka do gry, ustawienia startu, język, rozmiar i pozycja okna |
+| `%APPDATA%\StarTruckerMP\launcher.json` | ścieżka do gry, ustawienia startu, język, rozmiar i pozycja okna |
 | `%APPDATA%\StarTruckerMP\launcher.log` | log launchera (przydatny przy zgłaszaniu błędów) |
 | `%APPDATA%\StarTruckerMP\launcher-crash.log` | zapis wyjątku, jeśli launcher nie wystartuje |
-| `<gra>\BepInEx\config\StarTruckerMP.Client.cfg` | adres/port serwera, mikrofon, `IgnoreSslValidation` |
+| `<gra>\BepInEx\config\StarTruckerMP.Client.cfg` | mikrofon i `IgnoreSslValidation`; adres serwera zapisuje panel Multiplayera w grze |
 
 Launcher nie nadpisuje pozostałych ustawień w pliku `.cfg` - zmienia tylko klucze, którymi zarządza.
 

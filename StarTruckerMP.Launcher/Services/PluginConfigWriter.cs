@@ -46,7 +46,7 @@ internal static class PluginConfigWriter
         }
     }
 
-    public static void Apply(string gamePath, string address, string port, bool ignoreSslValidation, string microphoneDeviceName)
+    public static void Apply(string gamePath, string? address, string? port, bool ignoreSslValidation, string microphoneDeviceName)
     {
         MigrateLegacyConfig(gamePath);
 
@@ -57,8 +57,12 @@ internal static class PluginConfigWriter
 
         var content = File.Exists(configPath) ? File.ReadAllText(configPath) : DefaultTemplate;
 
-        content = SetKey(content, "Connection", "ServerAddress", address);
-        content = SetKey(content, "Connection", "ServerPort", port);
+        // A null address or port keeps the one already in the config: PLAY no longer picks a
+        // server, and the game panel writes its own choice.
+        if (!string.IsNullOrWhiteSpace(address))
+            content = SetKey(content, "Connection", "ServerAddress", address);
+        if (!string.IsNullOrWhiteSpace(port))
+            content = SetKey(content, "Connection", "ServerPort", port);
         content = SetKey(content, "Connection", "IgnoreSslValidation", ignoreSslValidation ? "true" : "false");
 
         // Always written: an empty value is how the client is told to auto-select,

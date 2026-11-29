@@ -643,8 +643,6 @@ internal sealed class MainWindow : Window
             Children =
             {
                 BuildInstallCard(),
-                BuildServerCard(),
-                BuildDirectoryCard(),
                 BuildLocalServerCard(),
                 BuildDedicatedServerCard(),
                 BuildLaunchCard()
@@ -665,7 +663,6 @@ internal sealed class MainWindow : Window
             Children =
             {
                 BuildUpdateCard(),
-                BuildConnectCard(),
                 BuildModCard(),
                 BuildLoaderCard(),
                 BuildPluginsCard(),
@@ -1075,6 +1072,8 @@ internal sealed class MainWindow : Window
         return LauncherTheme.Card(
             Strings.CardLaunch,
             null,
+            _playButton,
+            LauncherTheme.Caption(Strings.PlayCaption),
             _steamCheck,
             _sslCheck,
             _closeCheck,
@@ -2271,25 +2270,6 @@ internal sealed class MainWindow : Window
         if (_install is null || _busy)
             return;
 
-        var server = GetSelectedServer();
-        if (server is null)
-        {
-            _log.Log(Strings.AddServerFirst);
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(server.Address))
-        {
-            _log.Log(Strings.ServerHasNoAddress);
-            return;
-        }
-
-        if (!int.TryParse(server.Port, out var port) || port is < 1 or > 65535)
-        {
-            _log.Log(Strings.InvalidPort(server.Port));
-            return;
-        }
-
         if (!ModInstaller.HasBepInEx(_install.Path) || !ModInstaller.HasPlugin(_install.Path))
         {
             _log.Log(Strings.ModMissingHint);
@@ -2297,14 +2277,15 @@ internal sealed class MainWindow : Window
 
         try
         {
+            // Picking a server belongs to the game's Multiplayer panel, which stores the address
+            // itself. Only the options from this window are written, and an address already in the
+            // config is left untouched, so PLAY simply starts the game.
             PluginConfigWriter.Apply(
                 _install.Path,
-                server.Address.Trim(),
-                port.ToString(),
+                null,
+                null,
                 _sslCheck.IsChecked == true,
                 GetSelectedMicrophone());
-
-            _log.Log(Strings.ServerSet(server.Address.Trim(), port.ToString()));
 
             var throughSteam = _steamCheck.IsChecked != false;
             GameLauncher.Launch(_install, throughSteam);
