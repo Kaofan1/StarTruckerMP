@@ -1,7 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-using System.Text.Json.Serialization;
-
 namespace StarTruckerMP.Launcher.Models;
 
 public sealed class LauncherSettings
@@ -29,23 +25,5 @@ public sealed class LauncherSettings
 
     public string MicrophoneDeviceName { get; set; } = string.Empty;
 
-    public string? SelectedServerId { get; set; }
-
-    /// <summary>Base URL of the public server directory, for example https://hub.example:7777.</summary>
-    public string? DirectoryUrl { get; set; }
-
-    public List<ServerEntry> Servers { get; set; } = new();
-
-    [JsonIgnore]
-    public ServerEntry? SelectedServer =>
-        Servers.FirstOrDefault(server => server.Id == SelectedServerId) ?? Servers.FirstOrDefault();
-
-    public static LauncherSettings CreateDefault()
-    {
-        var settings = new LauncherSettings();
-        var server = new ServerEntry();
-        settings.Servers.Add(server);
-        settings.SelectedServerId = server.Id;
-        return settings;
-    }
+    public static LauncherSettings CreateDefault() => new();
 }

@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text.Json;
 using StarTruckerMP.Launcher.Models;
 
@@ -60,15 +58,7 @@ internal sealed class SettingsStore
             {
                 var settings = JsonSerializer.Deserialize<LauncherSettings>(File.ReadAllText(SettingsPath), JsonOptions);
                 if (settings is not null)
-                {
-                    if (settings.Servers is null || settings.Servers.Count == 0)
-                        settings.Servers = new List<ServerEntry> { new() };
-
-                    if (settings.Servers.All(server => server.Id != settings.SelectedServerId))
-                        settings.SelectedServerId = settings.Servers[0].Id;
-
                     return settings;
-                }
             }
         }
         catch

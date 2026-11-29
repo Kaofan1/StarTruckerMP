@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace StarTruckerMP.Launcher.Localization;
 
@@ -44,7 +44,7 @@ internal static class Strings
 
     // ----- header -----
 
-    public static string Subtitle => T("Launcher · mod installer · server bookmarks", "Launcher · instalator moda · zakładki serwerów");
+    public static string Subtitle => T("Launcher · mod installer", "Launcher · instalator moda");
 
     public static string Standby => T("Standby", "Gotowy");
 
@@ -67,27 +67,13 @@ internal static class Strings
 
     public static string Remove => T("Remove", "Usuń");
 
-    public static string SaveServer => T("Save server", "Zapisz serwer");
-
     // ----- inputs -----
-
-    public static string ServerNameWatermark => T("Server name", "Nazwa serwera");
-
-    public static string HostWatermark => T("host or IP", "host lub IP");
-
-    public static string PortWatermark => T("port", "port");
 
     public static string MicrophoneWatermark => T("leave empty for the system default", "puste = domyślne urządzenie");
 
     public static string MicSystemDefault => T("System default (Windows)", "Domyślne urządzenie systemowe");
 
     public static string MicRefresh => T("Refresh", "Odśwież");
-
-    public static string FieldName => T("Name", "Nazwa");
-
-    public static string FieldHost => T("Host", "Host");
-
-    public static string FieldPort => T("Port", "Port");
 
     public static string FieldMicrophone => T("Microphone", "Mikrofon");
 
@@ -106,11 +92,7 @@ internal static class Strings
 
     public static string CardGame => T("GAME INSTALLATION", "INSTALACJA GRY");
 
-    public static string CardServers => T("SERVER BOOKMARKS", "ZAKŁADKI SERWERÓW");
-
     public static string CardLaunch => T("LAUNCH OPTIONS", "OPCJE URUCHAMIANIA");
-
-    public static string CardConnection => T("CONNECTION", "POŁĄCZENIE");
 
     public static string CardModStatus => T("MOD STATUS", "STATUS MODA");
 
@@ -196,63 +178,6 @@ internal static class Strings
         T("Uninstall cancelled.", "Odinstalowanie anulowane.");
 
     public static string CancelAction => T("Cancel", "Anuluj");
-
-    public static string CardDirectory => T("DEDICATED SERVERS", "SERWERY DEDYKOWANE");
-
-    public static string DirectoryNote => T("search public servers", "szukaj publicznych serwerów");
-
-    public static string DirectoryColumnServer => T("SERVER", "SERWER");
-
-    public static string DirectoryColumnPlayers => T("PLAYERS", "GRACZE");
-
-    public static string DirectoryColumnPing => T("PING", "PING");
-
-    public static string DirectorySearchPlaceholder =>
-        T("Server name or host", "Nazwa serwera lub host");
-
-    public static string DirectorySearchAction => T("Search", "Szukaj");
-
-    public static string DirectoryRefreshAction => T("Refresh", "Odśwież");
-
-    public static string FieldDedicatedServer => T("Dedicated server", "Serwer dedykowany");
-
-    public static string ConnectDedicatedAction => T("Connect", "Połącz");
-
-    public static string ConnectDedicatedMissing =>
-        T("Pick a dedicated server in the list first.",
-            "Najpierw wybierz serwer dedykowany na liście.");
-
-    public static string DirectoryCaption =>
-        T("The list comes from the server that hosts the directory. Double click a server to keep it in your server list.",
-            "Lista pochodzi z serwera, który hostuje katalog. Kliknij serwer dwukrotnie, żeby zapisać go na liście serwerów.");
-
-    public static string DirectoryNeedsUrl =>
-        T("Enter the directory host and port first.", "Najpierw wpisz host i port katalogu.");
-
-    public static string DirectorySearching => T("Searching the directory…", "Szukam w katalogu…");
-
-    public static string DirectoryEmpty =>
-        T("No public servers match.", "Brak publicznych serwerów dla tego wyszukiwania.");
-
-    public static string DirectoryFound(int count) =>
-        count == 1
-            ? T("1 public server", "1 publiczny serwer")
-            : T($"{count} public servers", $"{count} publicznych serwerów");
-
-    public static string DirectoryFailed(string reason) =>
-        T($"Directory unavailable: {reason}", $"Katalog niedostępny: {reason}");
-
-    public static string DirectoryUnreachable =>
-        T("the address did not answer", "adres nie odpowiedział");
-
-    public static string DirectoryPlayers(int players, int capacity) =>
-        T($"{players}/{capacity} players", $"{players}/{capacity} graczy");
-
-    public static string DirectoryServerAlreadyAdded(string name) =>
-        T($"{name} is already on your server list.", $"{name} jest już na Twojej liście serwerów.");
-
-    public static string DirectoryServerAdded(string name, string address) =>
-        T($"{name} ({address}) was added to your servers.", $"{name} ({address}) został dodany do Twoich serwerów.");
 
     public static string CardPlugins => T("BEPINEX MODS", "MODY BEPINEX");
 
@@ -500,10 +425,6 @@ internal static class Strings
         T("Detected from your Steam libraries. If that fails, choose the folder that contains Star Trucker.exe.",
             "Wykrywana z bibliotek Steam. Jeśli się nie uda, wskaż folder z plikiem Star Trucker.exe.");
 
-    public static string ServerCaption =>
-        T(@"The selected address is written to BepInEx\config\StarTruckerMP.Client.cfg before every launch.",
-            @"Wybrany adres jest zapisywany do BepInEx\config\StarTruckerMP.Client.cfg przed każdym uruchomieniem.");
-
     public static string PlayCaption =>
         T("PLAY starts Star Trucker through Steam, so Steam login keeps working. The overlay appears once you load into the sector - " +
           "the very first launch after installing the mod is slower because BepInEx builds its IL2CPP interop assemblies.",
@@ -567,10 +488,6 @@ internal static class Strings
 
     // ----- server editor -----
 
-    public static string NoServerSelected => T("No server selected", "Nie wybrano serwera");
-
-    public static string NewServerName => T("New server", "Nowy serwer");
-
     // ----- log / validation -----
 
     public static string GameNotFoundHint =>
@@ -587,13 +504,6 @@ internal static class Strings
     public static string FolderHasNoGame =>
         T("That folder does not contain Star Trucker.exe.", "Ten folder nie zawiera Star Trucker.exe.");
 
-    public static string AddServerFirst => T("Add a server before launching.", "Dodaj serwer przed uruchomieniem.");
-
-    public static string ServerHasNoAddress => T("The selected server has no address.", "Wybrany serwer nie ma adresu.");
-
-    public static string InvalidPort(string port) =>
-        T($"'{port}' is not a valid port.", $"„{port}” nie jest poprawnym portem.");
-
     public static string ModMissingHint =>
         T("The multiplayer mod is not installed - starting Star Trucker without it. Press “Install / repair mod” to add it.",
             "Mod multiplayer nie jest zainstalowany - uruchamiam Star Trucker bez niego. Kliknij „Zainstaluj / napraw mod”, aby go dodać.");
@@ -605,9 +515,6 @@ internal static class Strings
     public static string ModInstallFailed(string reason) =>
         T($"Mod installation failed: {reason}", $"Instalacja moda nie powiodła się: {reason}");
 
-    public static string ServerSet(string address, string port) =>
-        T($"Server set to {address}:{port}.", $"Ustawiono serwer {address}:{port}.");
-
     public static string LaunchedThroughSteam =>
         T("Asked Steam to start Star Trucker. The overlay appears once you load into the sector.",
             "Poproszono Steam o uruchomienie Star Truckera. Overlay pojawi się po wczytaniu sektora.");
@@ -618,21 +525,6 @@ internal static class Strings
 
     public static string LaunchFailed(string reason) =>
         T($"Launch failed: {reason}", $"Uruchomienie nie powiodło się: {reason}");
-
-    public static string ServerAdded => T("Added a new server entry.", "Dodano nowy serwer.");
-
-    public static string KeepOneServer => T("At least one server entry has to stay.", "Musi zostać co najmniej jeden serwer.");
-
-    public static string ServerRemoved(string name) =>
-        T($"Removed server “{name}”.", $"Usunięto serwer „{name}”.");
-
-    public static string AddressEmpty => T("The server address cannot be empty.", "Adres serwera nie może być pusty.");
-
-    public static string PortRange =>
-        T("The port has to be a number between 1 and 65535.", "Port musi być liczbą z zakresu 1–65535.");
-
-    public static string ServerSaved(string name, string address, string port) =>
-        T($"Saved server “{name}” ({address}:{port}).", $"Zapisano serwer „{name}” ({address}:{port}).");
 
     public static string NothingToOpen => T("Nothing to open yet.", "Nie ma jeszcze czego otworzyć.");
 

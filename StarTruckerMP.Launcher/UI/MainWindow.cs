@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -27,7 +27,6 @@ internal sealed class MainWindow : Window
 
     private GameInstall? _install;
     private bool _busy;
-    private bool _refreshingServerList;
     private LauncherUpdate? _pendingUpdate;
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromMinutes(5) };
     private LocalServerStatus? _localServer;
@@ -129,16 +128,6 @@ internal sealed class MainWindow : Window
         ActionVariant.Ghost,
         stretch: false);
 
-    private readonly TextBlock _serverSummaryText = new()
-    {
-        Text = Strings.NoServerSelected,
-        TextWrapping = TextWrapping.Wrap,
-        FontSize = 14,
-        FontFamily = LauncherTheme.DisplayFont,
-        FontWeight = FontWeight.SemiBold,
-        Foreground = LauncherTheme.TextBrush
-    };
-
     private readonly TextBox _logBox = new()
     {
         IsReadOnly = true,
@@ -223,77 +212,6 @@ internal sealed class MainWindow : Window
     /// <summary>Path of the plugin row the player picked, so Remove knows what to delete.</summary>
     private string? _selectedPluginPath;
 
-    private readonly TextBox _directoryHostBox = LauncherTheme.StyleInput(new TextBox
-    {
-        Watermark = "127.0.0.1",
-        FontSize = 12
-    });
-
-    private readonly TextBox _directoryPortBox = LauncherTheme.StyleInput(new TextBox
-    {
-        Watermark = "7777",
-        FontSize = 12
-    });
-
-    private readonly TextBox _directorySearchBox = LauncherTheme.StyleInput(new TextBox
-    {
-        Watermark = Strings.DirectorySearchPlaceholder,
-        FontSize = 12
-    });
-
-    private readonly Button _directorySearchButton = LauncherTheme.MakeButton(
-        Strings.DirectorySearchAction,
-        ActionVariant.Accent);
-
-    private readonly Button _directoryRefreshButton = LauncherTheme.MakeButton(
-        Strings.DirectoryRefreshAction,
-        ActionVariant.Secondary);
-
-    /// <summary>Results of the last search, so the connection card can dial one directly.</summary>
-    private readonly ComboBox _dedicatedCombo = LauncherTheme.StyleCombo(new ComboBox
-    {
-        HorizontalAlignment = HorizontalAlignment.Stretch,
-        MinWidth = 200
-    });
-
-    private readonly Button _connectDedicatedButton = LauncherTheme.MakeButton(
-        Strings.ConnectDedicatedAction,
-        ActionVariant.Accent,
-        stretch: false);
-
-    private readonly TextBlock _directoryStatusText = new()
-    {
-        TextWrapping = TextWrapping.Wrap,
-        FontSize = 12.5,
-        Foreground = LauncherTheme.MutedBrush
-    };
-
-    private readonly StackPanel _directoryRowsPanel = new() { Spacing = 0 };
-    private readonly ContentControl _directoryHeaderHost = new();
-    private readonly List<DirectoryRowState> _directoryRows = new();
-    private DirectoryRowState? _selectedDirectory;
-    private DirectorySort _directorySort = DirectorySort.Ping;
-    private bool _directorySortAscending = true;
-    private bool _directoryPingClicked;
-    private int _directoryGeneration;
-
-    /// <summary>Which column the browser is sorted by; the arrow in the header shows it.</summary>
-    private enum DirectorySort
-    {
-        Name,
-        Players,
-        Ping
-    }
-
-    /// <summary>A search result plus the ping this launcher measured for it.</summary>
-    private sealed class DirectoryRowState
-    {
-        public required DirectoryServer Server { get; init; }
-
-        /// <summary>Round trip in milliseconds, or -1 while it is unknown.</summary>
-        public int PingMs { get; set; } = -1;
-    }
-
     /// <summary>Shown while the local server runs, so its status page is one click away.</summary>
     private readonly Button _serverPageButton = LauncherTheme.MakeButton(
         LocalServer.StatusPageUrl,
@@ -358,43 +276,6 @@ internal sealed class MainWindow : Window
         fontSize: 17,
         padding: new Thickness(24, 13));
 
-    private readonly ComboBox _serverCombo = LauncherTheme.StyleCombo(new ComboBox
-    {
-        HorizontalAlignment = HorizontalAlignment.Stretch,
-        MinWidth = 240
-    });
-
-    private readonly Button _addServerButton = LauncherTheme.MakeButton(
-        Strings.Add,
-        ActionVariant.Secondary,
-        stretch: false);
-
-    private readonly Button _removeServerButton = LauncherTheme.MakeButton(
-        Strings.Remove,
-        ActionVariant.Ghost,
-        stretch: false);
-
-    private readonly Button _applyServerButton = LauncherTheme.MakeButton(
-        Strings.SaveServer,
-        ActionVariant.Accent);
-
-    private readonly TextBox _nameBox = LauncherTheme.StyleInput(new TextBox
-    {
-        Watermark = Strings.ServerNameWatermark
-    });
-
-    private readonly TextBox _addressBox = LauncherTheme.StyleInput(new TextBox
-    {
-        Watermark = Strings.HostWatermark
-    });
-
-    private readonly TextBox _portBox = LauncherTheme.StyleInput(new TextBox
-    {
-        Watermark = Strings.PortWatermark,
-        Width = 110,
-        HorizontalAlignment = HorizontalAlignment.Left
-    });
-
     private readonly ComboBox _microphoneCombo = LauncherTheme.StyleCombo(new ComboBox
     {
         HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -443,8 +324,6 @@ internal sealed class MainWindow : Window
         _sslCheck.IsChecked = _settings.IgnoreSslValidation;
         _closeCheck.IsChecked = _settings.CloseLauncherAfterLaunch;
         _versionText.Text = $"Launcher v{GetType().Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}  ·  github.com/Kaofan1/StarTruckerMP";
-        FillDirectoryFields(_settings.DirectoryUrl);
-
         Content = BuildLayout();
 
         var history = _log.Snapshot();
@@ -456,7 +335,6 @@ internal sealed class MainWindow : Window
 
         RefreshMicrophoneList();
         TryApplyWindowIcon();
-        UpdateServerSummary();
 
         WireEvents();
 
@@ -723,312 +601,9 @@ internal sealed class MainWindow : Window
             LauncherTheme.Caption(Strings.GameCaption));
     }
 
-    private Control BuildServerCard()
-    {
-        _addServerButton.Margin = new Thickness(8, 0, 0, 0);
-        _removeServerButton.Margin = new Thickness(8, 0, 0, 0);
-
-        var toolbar = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto") };
-        toolbar.Children.Add(_serverCombo);
-        toolbar.Children.Add(_addServerButton);
-        toolbar.Children.Add(_removeServerButton);
-        Grid.SetColumn(_addServerButton, 1);
-        Grid.SetColumn(_removeServerButton, 2);
-
-        // Host and port belong together, so they share one compact row with the address fields
-        // starting at the left edge instead of stretching across the card.
-        var addressRow = new Grid { ColumnDefinitions = new ColumnDefinitions("300,210,*") };
-        addressRow.Children.Add(LauncherTheme.Field(Strings.FieldHost, _addressBox));
-
-        var portField = LauncherTheme.Field(Strings.FieldPort, _portBox);
-        portField.Margin = new Thickness(12, 0, 0, 0);
-        addressRow.Children.Add(portField);
-        Grid.SetColumn(portField, 1);
-
-        return LauncherTheme.Card(
-            Strings.CardServers,
-            null,
-            toolbar,
-            LauncherTheme.Field(Strings.FieldName, _nameBox),
-            addressRow,
-            _applyServerButton,
-            LauncherTheme.Caption(Strings.ServerCaption));
-    }
-
-    /// <summary>
-    /// Search for public dedicated servers. The list is read from a directory that any server can
-    /// host, so there is no built-in central service and the address is the player's choice.
-    /// </summary>
-    private Control BuildDirectoryCard()
-    {
-        _directorySearchBox.KeyDown += (_, args) =>
-        {
-            if (args.Key != Key.Enter)
-                return;
-
-            args.Handled = true;
-            _ = SearchDirectoryAsync();
-        };
-
-        // The directory lives on a server, so it is addressed like one: host and port, no URL to type.
-        var addressRow = new Grid { ColumnDefinitions = new ColumnDefinitions("300,210,*") };
-        addressRow.Children.Add(LauncherTheme.Field(Strings.FieldHost, _directoryHostBox));
-
-        var portField = LauncherTheme.Field(Strings.FieldPort, _directoryPortBox);
-        portField.Margin = new Thickness(12, 0, 0, 0);
-        addressRow.Children.Add(portField);
-        Grid.SetColumn(portField, 1);
-
-        var searchButtons = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
-            Children = { _directorySearchButton, _directoryRefreshButton }
-        };
-
-        var searchRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        _directorySearchBox.Margin = new Thickness(0, 0, 8, 0);
-        searchRow.Children.Add(_directorySearchBox);
-        searchRow.Children.Add(searchButtons);
-        Grid.SetColumn(searchButtons, 1);
-
-        _directoryHeaderHost.Content = BuildDirectoryHeader();
-
-        var table = new StackPanel
-        {
-            Spacing = 0,
-            Children =
-            {
-                _directoryHeaderHost,
-                new ScrollViewer
-                {
-                    Content = _directoryRowsPanel,
-                    MaxHeight = 190,
-                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
-                }
-            }
-        };
-
-        return LauncherTheme.Card(
-            Strings.CardDirectory,
-            Strings.DirectoryNote,
-            addressRow,
-            searchRow,
-            _directoryStatusText,
-            table,
-            LauncherTheme.Caption(Strings.DirectoryCaption));
-    }
-
-    /// <summary>Column titles behave like a server browser: click one to sort, again to reverse.</summary>
-    private Control BuildDirectoryHeader()
-    {
-        var header = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("*,90,80"),
-            Margin = new Thickness(0, 2, 0, 0)
-        };
-
-        header.Children.Add(DirectoryHeaderCell(Strings.DirectoryColumnServer, DirectorySort.Name, 0));
-        header.Children.Add(DirectoryHeaderCell(Strings.DirectoryColumnPlayers, DirectorySort.Players, 1));
-        header.Children.Add(DirectoryHeaderCell(Strings.DirectoryColumnPing, DirectorySort.Ping, 2));
-
-        return new Border
-        {
-            BorderBrush = LauncherTheme.EdgeBrush,
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            Padding = new Thickness(6, 0, 0, 4),
-            Child = header
-        };
-    }
-
-    private Control DirectoryHeaderCell(string text, DirectorySort? sort, int column)
-    {
-        var active = sort is not null && _directorySort == sort.Value;
-        var right = column >= 1;
-
-        var label = new TextBlock
-        {
-            Text = active ? text + (_directorySortAscending ? " ▲" : " ▼") : text,
-            FontSize = 10,
-            FontWeight = FontWeight.SemiBold,
-            Foreground = active ? LauncherTheme.AmberBrush : LauncherTheme.MutedBrush,
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left
-        };
-
-        if (sort is not null)
-        {
-            var target = sort.Value;
-            label.Cursor = new Cursor(StandardCursorType.Hand);
-            label.PointerPressed += (_, args) =>
-            {
-                // Ping starts already sorted best first, so its first press confirms that order
-                // (arrow up) and the next press flips it to the worst connections (arrow down).
-                if (_directorySort != target)
-                {
-                    _directorySort = target;
-                    _directorySortAscending = target != DirectorySort.Players;
-                    _directoryPingClicked = target == DirectorySort.Ping;
-                }
-                else if (target == DirectorySort.Ping && !_directoryPingClicked)
-                {
-                    _directoryPingClicked = true;
-                    _directorySortAscending = true;
-                }
-                else
-                {
-                    _directorySortAscending = !_directorySortAscending;
-                }
-
-                args.Handled = true;
-                _directoryHeaderHost.Content = BuildDirectoryHeader();
-                RenderDirectoryRows();
-            };
-        }
-
-        Grid.SetColumn(label, column);
-        return label;
-    }
-
-    private void RenderDirectoryRows()
-    {
-        _directoryRowsPanel.Children.Clear();
-
-        foreach (var row in OrderDirectoryRows())
-            _directoryRowsPanel.Children.Add(BuildDirectoryRow(row));
-    }
-
-    private IEnumerable<DirectoryRowState> OrderDirectoryRows()
-    {
-        IEnumerable<DirectoryRowState> rows = _directoryRows;
-
-        return _directorySort switch
-        {
-            DirectorySort.Name => _directorySortAscending
-                ? rows.OrderBy(row => row.Server.Name, StringComparer.OrdinalIgnoreCase)
-                : rows.OrderByDescending(row => row.Server.Name, StringComparer.OrdinalIgnoreCase),
-            DirectorySort.Players => _directorySortAscending
-                ? rows.OrderBy(row => row.Server.Players).ThenBy(row => row.Server.Name, StringComparer.OrdinalIgnoreCase)
-                : rows.OrderByDescending(row => row.Server.Players).ThenBy(row => row.Server.Name, StringComparer.OrdinalIgnoreCase),
-            _ => _directorySortAscending
-                ? rows.OrderBy(row => row.PingMs < 0 ? int.MaxValue : row.PingMs)
-                    .ThenBy(row => row.Server.Name, StringComparer.OrdinalIgnoreCase)
-                : rows.OrderByDescending(row => row.PingMs < 0 ? int.MinValue : row.PingMs)
-                    .ThenBy(row => row.Server.Name, StringComparer.OrdinalIgnoreCase)
-        };
-    }
-
-    private Control BuildDirectoryRow(DirectoryRowState row)
-    {
-        var server = row.Server;
-        var selected = ReferenceEquals(_selectedDirectory, row);
-
-        var name = new TextBlock
-        {
-            Text = server.Name,
-            FontSize = 12.5,
-            Foreground = selected ? LauncherTheme.AmberBrush : LauncherTheme.TextBrush,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        ToolTip.SetTip(name, $"{server.Host}:{server.Port}");
-
-        var players = DirectoryCell($"{server.Players}/{server.Capacity}", TextAlignment.Right);
-
-        var ping = DirectoryCell(row.PingMs < 0 ? "…" : $"{row.PingMs} ms", TextAlignment.Right);
-        if (row.PingMs >= 0)
-            ping.Foreground = row.PingMs < 80
-                ? LauncherTheme.TealBrush
-                : row.PingMs < 200 ? LauncherTheme.TextBrush : LauncherTheme.AmberBrush;
-
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,90,80") };
-        grid.Children.Add(name);
-        grid.Children.Add(players);
-        grid.Children.Add(ping);
-        Grid.SetColumn(players, 1);
-        Grid.SetColumn(ping, 2);
-
-        var border = new Border
-        {
-            Background = selected ? LauncherTheme.PanelRaisedBrush : null,
-            Padding = new Thickness(6, 5),
-            Margin = new Thickness(0, 1, 0, 0),
-            Cursor = new Cursor(StandardCursorType.Hand),
-            Child = grid
-        };
-
-        border.PointerPressed += (_, _) =>
-        {
-            _selectedDirectory = row;
-            SelectDedicatedInPicker(server);
-            RenderDirectoryRows();
-        };
-
-        border.DoubleTapped += (_, args) =>
-        {
-            args.Handled = true;
-            AddDirectoryServer(server);
-        };
-
-        return border;
-    }
-
-    private static TextBlock DirectoryCell(string text, TextAlignment alignment) => new()
-    {
-        Text = text,
-        FontSize = 11.5,
-        Foreground = LauncherTheme.MutedBrush,
-        VerticalAlignment = VerticalAlignment.Center,
-        HorizontalAlignment = alignment == TextAlignment.Right
-            ? HorizontalAlignment.Right
-            : HorizontalAlignment.Left,
-        TextTrimming = TextTrimming.CharacterEllipsis
-    };
-
-    /// <summary>Host and port of the directory; a pasted URL is accepted and split into them.</summary>
-    private string? ReadDirectoryUrl()
-    {
-        var host = (_directoryHostBox.Text ?? string.Empty).Trim();
-        var portText = (_directoryPortBox.Text ?? string.Empty).Trim();
-        if (host.Length == 0)
-            return null;
-
-        if (host.Contains("://", StringComparison.Ordinal))
-        {
-            if (!Uri.TryCreate(host, UriKind.Absolute, out var parsed))
-                return null;
-
-            _directoryHostBox.Text = parsed.Host;
-            _directoryPortBox.Text = parsed.Port.ToString();
-            return $"https://{parsed.Host}:{parsed.Port}";
-        }
-
-        if (!int.TryParse(portText, out var port) || port is < 1 or > 65535)
-            return null;
-
-        return $"https://{host}:{port}";
-    }
-
-    private void FillDirectoryFields(string? url)
-    {
-        if (string.IsNullOrWhiteSpace(url))
-            return;
-
-        var text = url.Trim();
-        if (!text.Contains("://", StringComparison.Ordinal))
-            text = "https://" + text;
-
-        if (!Uri.TryCreate(text, UriKind.Absolute, out var parsed))
-            return;
-
-        _directoryHostBox.Text = parsed.Host;
-        _directoryPortBox.Text = parsed.Port.ToString();
-    }
-
     /// <summary>
     /// Hosting is a separate concern from joining: the card only starts or stops the server
-    /// on this PC and never touches the client, the game folder or the bookmarks.
+    /// on this PC and never touches the client or the game folder.
     /// </summary>
     private Control BuildLocalServerCard()
     {
@@ -1111,27 +686,6 @@ internal sealed class MainWindow : Window
         card.IsVisible = false;
         _updateCard = card;
         return card;
-    }
-
-    private Control BuildConnectCard()
-    {
-        // A dedicated server picked from the search can be dialled from here, without visiting
-        // the bookmarks card first.
-        var pickRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        pickRow.Children.Add(LauncherTheme.Field(Strings.FieldDedicatedServer, _dedicatedCombo));
-
-        _connectDedicatedButton.VerticalAlignment = VerticalAlignment.Bottom;
-        _connectDedicatedButton.Margin = new Thickness(8, 0, 0, 0);
-        pickRow.Children.Add(_connectDedicatedButton);
-        Grid.SetColumn(_connectDedicatedButton, 1);
-
-        return LauncherTheme.Card(
-            Strings.CardConnection,
-            null,
-            _serverSummaryText,
-            pickRow,
-            _playButton,
-            LauncherTheme.Caption(Strings.PlayCaption));
     }
 
     private Control BuildModCard()
@@ -1273,19 +827,11 @@ internal sealed class MainWindow : Window
         _playButton.Click += async (_, _) => await PlayAsync();
         _openGameFolderButton.Click += (_, _) => OpenPath(_install?.Path);
         _openConfigButton.Click += (_, _) => OpenPath(_install is null ? null : PluginConfigWriter.GetConfigPath(_install.Path));
-        _addServerButton.Click += (_, _) => AddServer();
-        _removeServerButton.Click += (_, _) => RemoveServer();
-        _directorySearchButton.Click += async (_, _) => await SearchDirectoryAsync();
-        _directoryRefreshButton.Click += async (_, _) => await SearchDirectoryAsync();
-        _connectDedicatedButton.Click += async (_, _) => await ConnectDedicatedAsync();
-        _dedicatedCombo.SelectionChanged += (_, _) => UpdateConnectDedicatedState();
-        _applyServerButton.Click += (_, _) => ApplyServerEdits();
         _serverToggleButton.Click += async (_, _) => await ToggleLocalServerAsync();
         _serverConfigButton.Click += (_, _) => OpenServerConfig();
         _dedicatedToggleButton.Click += async (_, _) => await ToggleDedicatedServerAsync();
         _dedicatedConfigButton.Click += (_, _) => OpenDedicatedConfig();
         _dedicatedPageButton.Click += (_, _) => OpenDedicatedServerPage();
-        _serverCombo.SelectionChanged += (_, _) => LoadSelectedServerIntoEditor();
     }
 
     private void DetectGame()
@@ -1311,7 +857,6 @@ internal sealed class MainWindow : Window
         }
 
         RefreshModState();
-        RefreshServerList();
         SaveSettings();
     }
 
@@ -2650,301 +2195,12 @@ internal sealed class MainWindow : Window
         }
     }
 
-    /// <summary>Asks the directory for public servers and renders the matches as rows.</summary>
-    private async System.Threading.Tasks.Task SearchDirectoryAsync()
-    {
-        if (_busy)
-            return;
-
-        var url = ReadDirectoryUrl();
-        if (url is null)
-        {
-            _directoryStatusText.Text = Strings.DirectoryNeedsUrl;
-            _directoryStatusText.Foreground = LauncherTheme.AmberBrush;
-            return;
-        }
-
-        _settings.DirectoryUrl = url;
-        _store.Save(_settings);
-
-        _directoryGeneration++;
-        _directoryRows.Clear();
-        _selectedDirectory = null;
-        RenderDirectoryRows();
-        RefreshDedicatedPicker(null);
-
-        _directoryStatusText.Text = Strings.DirectorySearching;
-        _directoryStatusText.Foreground = LauncherTheme.MutedBrush;
-        SetBusy(true, Strings.DirectorySearching);
-
-        try
-        {
-            var (error, servers) = await ServerDirectoryClient.SearchAsync(
-                url, _directorySearchBox.Text, CancellationToken.None);
-
-            if (error is not null)
-            {
-                _directoryStatusText.Text = Strings.DirectoryFailed(error);
-                _directoryStatusText.Foreground = LauncherTheme.DangerBrush;
-                return;
-            }
-
-            if (servers.Count == 0)
-            {
-                _directoryStatusText.Text = Strings.DirectoryEmpty;
-                _directoryStatusText.Foreground = LauncherTheme.AmberBrush;
-                return;
-            }
-
-            _directoryStatusText.Text = Strings.DirectoryFound(servers.Count);
-            _directoryStatusText.Foreground = LauncherTheme.TealBrush;
-
-            _directoryRows.AddRange(servers.Select(server => new DirectoryRowState { Server = server }));
-            RenderDirectoryRows();
-            RefreshDedicatedPicker(servers);
-            MeasureDirectoryPings(_directoryGeneration);
-        }
-        catch (Exception exception)
-        {
-            _directoryStatusText.Text = Strings.DirectoryFailed(exception.Message);
-            _directoryStatusText.Foreground = LauncherTheme.DangerBrush;
-        }
-        finally
-        {
-            SetBusy(false, string.Empty);
-        }
-    }
-
-    /// <summary>Pings the listed addresses, so the PING column is measured rather than guessed.</summary>
-    private void MeasureDirectoryPings(int generation)
-    {
-        foreach (var row in _directoryRows.ToList())
-            _ = MeasureDirectoryPingAsync(row, generation);
-    }
-
-    private async System.Threading.Tasks.Task MeasureDirectoryPingAsync(DirectoryRowState row, int generation)
-    {
-        var ping = await ServerDirectoryClient.MeasurePingAsync(
-            row.Server.Host, row.Server.Port, CancellationToken.None);
-
-        if (generation != _directoryGeneration)
-            return;
-
-        row.PingMs = ping;
-        RenderDirectoryRows();
-    }
-
-    /// <summary>Fills the connection card picker with the results of the last search.</summary>
-    private void RefreshDedicatedPicker(IReadOnlyList<DirectoryServer>? servers)
-    {
-        var previousId = (_dedicatedCombo.SelectedItem as DirectoryServer)?.Id;
-        var list = servers is null ? new List<DirectoryServer>() : servers.ToList();
-
-        _dedicatedCombo.ItemsSource = null;
-        _dedicatedCombo.ItemsSource = list;
-        _dedicatedCombo.ItemTemplate = new FuncDataTemplate<DirectoryServer>((server, _) => new TextBlock
-        {
-            Text = server is null ? string.Empty : $"{server.Name} · {server.Host}:{server.Port}",
-            FontSize = 12
-        });
-
-        _dedicatedCombo.SelectedItem = list.FirstOrDefault(server => server.Id == previousId)
-            ?? list.FirstOrDefault();
-
-        UpdateConnectDedicatedState();
-    }
-
-    /// <summary>Keeps the connection picker on the row the player clicked in the search table.</summary>
-    private void SelectDedicatedInPicker(DirectoryServer server)
-    {
-        if (_dedicatedCombo.ItemsSource is not IEnumerable<DirectoryServer> servers)
-            return;
-
-        var match = servers.FirstOrDefault(candidate => candidate.Id == server.Id);
-        if (match is not null)
-            _dedicatedCombo.SelectedItem = match;
-    }
-
-    private void UpdateConnectDedicatedState()
-    {
-        _connectDedicatedButton.IsEnabled =
-            !_busy && _install is not null && _dedicatedCombo.SelectedItem is DirectoryServer;
-    }
-
-    /// <summary>
-    /// Bookmarks the picked dedicated server and starts the game against it, so joining a server
-    /// from the search takes one button instead of copying its address into the bookmarks card.
-    /// </summary>
-    private async System.Threading.Tasks.Task ConnectDedicatedAsync()
-    {
-        if (_dedicatedCombo.SelectedItem is not DirectoryServer server)
-        {
-            _log.Log(Strings.ConnectDedicatedMissing);
-            return;
-        }
-
-        if (_install is null)
-        {
-            _log.Log(Strings.GameNotDetected);
-            return;
-        }
-
-        var port = server.Port.ToString();
-        var entry = _settings.Servers.FirstOrDefault(saved =>
-            saved.Address.Equals(server.Host, StringComparison.OrdinalIgnoreCase) && saved.Port == port);
-
-        if (entry is null)
-        {
-            entry = new ServerEntry { Name = server.Name, Address = server.Host, Port = port };
-            _settings.Servers.Add(entry);
-            _log.Log(Strings.DirectoryServerAdded(server.Name, $"{server.Host}:{port}"));
-        }
-
-        _settings.SelectedServerId = entry.Id;
-        _store.Save(_settings);
-        RefreshServerList();
-        _serverCombo.SelectedItem = entry;
-
-        await PlayAsync();
-    }
-
-    /// <summary>Bookmarks a directory result, so it survives the next search and a restart.</summary>
-    private void AddDirectoryServer(DirectoryServer server)
-    {
-        var port = server.Port.ToString();
-        var known = _settings.Servers.Any(entry =>
-            entry.Address.Equals(server.Host, StringComparison.OrdinalIgnoreCase) && entry.Port == port);
-
-        if (known)
-        {
-            _log.Log(Strings.DirectoryServerAlreadyAdded(server.Name));
-            return;
-        }
-
-        var entry = new ServerEntry { Name = server.Name, Address = server.Host, Port = port };
-        _settings.Servers.Add(entry);
-        _settings.SelectedServerId = entry.Id;
-
-        _store.Save(_settings);
-        RefreshServerList();
-        _log.Log(Strings.DirectoryServerAdded(server.Name, $"{server.Host}:{port}"));
-    }
-
-    private void RefreshServerList()
-    {
-        _refreshingServerList = true;
-
-        var selected = GetSelectedServer();
-        _serverCombo.ItemsSource = null;
-        _serverCombo.ItemsSource = _settings.Servers;
-        _serverCombo.ItemTemplate = new FuncDataTemplate<ServerEntry>((entry, _) =>
-            new TextBlock { Text = entry?.ToString() ?? string.Empty });
-        _serverCombo.SelectedItem = selected ?? _settings.Servers.FirstOrDefault();
-
-        _refreshingServerList = false;
-        LoadSelectedServerIntoEditor();
-        UpdateServerSummary();
-    }
-
-    private void LoadSelectedServerIntoEditor()
-    {
-        if (_refreshingServerList)
-            return;
-
-        var server = GetSelectedServer();
-        if (server is null)
-            return;
-
-        _nameBox.Text = server.Name;
-        _addressBox.Text = server.Address;
-        _portBox.Text = server.Port;
-        _settings.SelectedServerId = server.Id;
-        _store.Save(_settings);
-        UpdateServerSummary();
-    }
-
-    private void UpdateServerSummary()
-    {
-        var server = GetSelectedServer();
-        _serverSummaryText.Text = server is null
-            ? Strings.NoServerSelected
-            : $"{server.Name} · {server.Address}:{server.Port}";
-    }
-
-    private void AddServer()
-    {
-        var server = new ServerEntry { Name = Strings.NewServerName, Address = "127.0.0.1", Port = "7777" };
-        _settings.Servers.Add(server);
-        _settings.SelectedServerId = server.Id;
-
-        _refreshingServerList = true;
-        _serverCombo.ItemsSource = null;
-        _serverCombo.ItemsSource = _settings.Servers;
-        _serverCombo.SelectedItem = server;
-        _refreshingServerList = false;
-
-        LoadSelectedServerIntoEditor();
-        _store.Save(_settings);
-        _log.Log(Strings.ServerAdded);
-    }
-
-    private void RemoveServer()
-    {
-        var server = GetSelectedServer();
-        if (server is null)
-            return;
-
-        if (_settings.Servers.Count <= 1)
-        {
-            _log.Log(Strings.KeepOneServer);
-            return;
-        }
-
-        _settings.Servers.Remove(server);
-        _settings.SelectedServerId = _settings.Servers[0].Id;
-        RefreshServerList();
-        _store.Save(_settings);
-        _log.Log(Strings.ServerRemoved(server.Name));
-    }
-
-    private void ApplyServerEdits()
-    {
-        var server = GetSelectedServer();
-        if (server is null)
-            return;
-
-        var address = _addressBox.Text?.Trim() ?? string.Empty;
-        if (address.Length == 0)
-        {
-            _log.Log(Strings.AddressEmpty);
-            return;
-        }
-
-        if (!int.TryParse(_portBox.Text?.Trim(), out var port) || port is < 1 or > 65535)
-        {
-            _log.Log(Strings.PortRange);
-            return;
-        }
-
-        server.Name = string.IsNullOrWhiteSpace(_nameBox.Text) ? address : _nameBox.Text!.Trim();
-        server.Address = address;
-        server.Port = port.ToString();
-
-        RefreshServerList();
-        _store.Save(_settings);
-        _log.Log(Strings.ServerSaved(server.Name, server.Address, server.Port));
-    }
-
-    private ServerEntry? GetSelectedServer() =>
-        _serverCombo.SelectedItem as ServerEntry ?? _settings.SelectedServer;
-
     private void SaveSettings()
     {
         _settings.LaunchThroughSteam = _steamCheck.IsChecked != false;
         _settings.IgnoreSslValidation = _sslCheck.IsChecked == true;
         _settings.CloseLauncherAfterLaunch = _closeCheck.IsChecked == true;
         _settings.MicrophoneDeviceName = GetSelectedMicrophone();
-        _settings.SelectedServerId = GetSelectedServer()?.Id ?? _settings.SelectedServerId;
 
         if (WindowState == WindowState.Normal)
         {
@@ -2976,13 +2232,6 @@ internal sealed class MainWindow : Window
         _browseButton.IsEnabled = !busy;
         _updateButton.IsEnabled = !busy && _pendingUpdate is not null;
         _serverToggleButton.IsEnabled = !busy;
-        _directorySearchButton.IsEnabled = !busy;
-        _directoryRefreshButton.IsEnabled = !busy;
-        _dedicatedCombo.IsEnabled = !busy;
-        UpdateConnectDedicatedState();
-        _directoryHostBox.IsEnabled = !busy;
-        _directoryPortBox.IsEnabled = !busy;
-        _directorySearchBox.IsEnabled = !busy;
         _addPluginButton.IsEnabled = !busy && _install is not null;
         _openPluginsButton.IsEnabled = !busy && _install is not null;
         _refreshPluginsButton.IsEnabled = !busy && _install is not null;
