@@ -146,8 +146,9 @@ downloads `StarTruckerMP-server-win-x64.zip` from the newest release and compare
 `-p:Version=<version>` so the file version matches the tag.
 
 The tag carries the version: `alpha-v1.1.0` is the release stamped `1.1.0`, and the update checker
-compares those two directly. Every release is titled `StarTruckerMP`, so the release list reads as one
-product and the tag is the only place that carries the version. A patch number stops at 100: after `1.0.100` the next version is `1.1.0`,
+compares those two directly. Every release is titled `StarTruckerMP` followed by its published version, for example
+`StarTruckerMP 1.1.8`, so the list never falls back to the old `Alpha v0.x` names and the tag stays the
+source of the version. A patch number stops at 100: after `1.0.100` the next version is `1.1.0`,
 not `1.0.101`. The build scripts accept a full version as well as a plain build number, which still
 means `1.0.<number>`, so old commands keep working.
 

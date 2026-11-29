@@ -1227,14 +1227,13 @@ internal sealed class MainWindow : Window
 
             _pendingUpdate = update;
             _updateButton.Tag = update.PageUrl;
-            // The releases all carry the single name StarTruckerMP, so the version from the tag is
-            // what tells the player which build the card is offering.
-            var version = update.Version.ToString(3);
-            _updateButton.Content = Strings.UpdateAvailable(version);
+            // The release name already ends with the published version (StarTruckerMP 1.1.8), so
+            // the card and the banner show it as it is on GitHub.
+            _updateButton.Content = Strings.UpdateAvailable(update.Name);
             _updateButton.IsVisible = true;
             _updateButton.IsEnabled = !_busy;
 
-            _updateTitleText.Text = $"{update.Name} · {version}";
+            _updateTitleText.Text = update.Name;
             _updateNotesText.Text = FormatNotes(update.Notes);
 
             if (_updateCard is not null)

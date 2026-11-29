@@ -138,8 +138,8 @@ pobiera `StarTruckerMP-server-win-x64.zip` z najnowszego wydania i porównuje ta
 `-p:Version=<wersja>`, żeby wersja pliku zgadzała się z tagiem.
 
 Tag niesie wersję: `alpha-v1.1.0` to wydanie ze stemplem `1.1.0`, a checker aktualizacji porównuje
-je bezpośrednio. Każde wydanie ma tytuł `StarTruckerMP`, więc lista wydań czyta się jak jeden produkt,
-a wersję niesie wyłącznie tag. Numer poprawki kończy się na 100: po `1.0.100` następna wersja to `1.1.0`, a nie
+je bezpośrednio. Każde wydanie ma tytuł `StarTruckerMP` i opublikowaną wersję, na przykład `StarTruckerMP 1.1.8`,
+więc lista nie wraca już do starych nazw `Alpha v0.x`, a źródłem wersji pozostaje tag. Numer poprawki kończy się na 100: po `1.0.100` następna wersja to `1.1.0`, a nie
 `1.0.101`. Skrypty budujące przyjmują pełną wersję oraz sam numer builda, który nadal oznacza
 `1.0.<numer>`, więc stare polecenia działają bez zmian.
 
