@@ -43,6 +43,49 @@ internal static class MainMenuButtons
     // Remembering the original heights keeps repeated refreshes from moving the rows twice.
     private static readonly Dictionary<int, float> OriginalY = new();
 
+    /// <summary>
+    /// True while the game's main menu exists, which is the only place the save list can open.
+    /// Must be read on the main thread.
+    /// </summary>
+    public static bool HasMainMenu
+    {
+        get
+        {
+            try
+            {
+                return MainMenuScreen.Instance != null;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Opens the game's own save picker, the screen its "Load" entry shows, so picking a server
+    /// leads straight to the saved games instead of leaving the player to find them.
+    /// Must be called on the main thread.
+    /// </summary>
+    public static bool OpenLoadScreen()
+    {
+        try
+        {
+            var screen = MainMenuScreen.Instance;
+            if (screen == null)
+                return false;
+
+            screen.OnLoadButton();
+            App.Log.LogInfo("[Menu] Save list opened for the selected server.");
+            return true;
+        }
+        catch (Exception exception)
+        {
+            App.Log.LogWarning("[Menu] Could not open the save list: " + exception);
+            return false;
+        }
+    }
+
     public static void InstallSafely(MainMenuScreen? screen)
     {
         try

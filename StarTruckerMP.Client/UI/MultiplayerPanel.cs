@@ -11,6 +11,8 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using StarTruckerMP.Client.Components;
+using StarTruckerMP.Client.Patches;
 using StarTruckerMP.Client.Synchronization;
 
 namespace StarTruckerMP.Client.UI;
@@ -173,8 +175,30 @@ internal static class MultiplayerPanel
         App.ServerPort.Value = port.ToString();
         SaveConfig();
 
-        App.Log.LogInfo($"[Multiplayer] Selected server {host}:{port} ({name ?? host}). Load a save to connect.");
-        OverlayManager.Panel.PostMessage("serverSelected", new { host, port, name = name ?? host });
+        App.Log.LogInfo($"[Multiplayer] Selected server {host}:{port} ({name ?? host}). Opening the save list.");
+
+        var selectedHost = host;
+        var selectedPort = port;
+        var selectedName = name ?? host;
+
+        // Picking a server leads straight to the game's save list, the screen its Load entry shows.
+        // Both calls touch the menu, and this message arrives on the overlay pipe thread, so the
+        // check and the screen itself run on the main thread.
+        GameEventsComponent.RunOnMainThread(() =>
+        {
+            if (!MainMenuButtons.HasMainMenu)
+            {
+                // Outside the main menu there is no save list to show, so the panel stays open
+                // and the hint underneath says that loading a save starts the connection.
+                OverlayManager.Panel.PostMessage("serverSelected",
+                    new { host = selectedHost, port = selectedPort, name = selectedName, openedLoad = false });
+                return;
+            }
+
+            // The save list covers the game, so the browser closes before the menu shows it.
+            Close();
+            GameEventsComponent.RunOnMainThread(() => MainMenuButtons.OpenLoadScreen(), 0.25f);
+        });
     }
 
     /// <summary>
@@ -557,8 +581,7 @@ internal static class MultiplayerPanel
   const t = polish ? {
     refresh: 'Odśwież', status: 'Szukam w katalogu...', empty: 'Brak serwerów w katalogu.',
     join: 'Połącz', players: 'graczy', footer: 'Po wybraniu serwera wczytaj zapis, żeby dołączyć.',
-    saved: 'Ustawiono serwer', error: 'Błąd', serverColumn: 'Serwer', ping: 'Ping',
-    found: 'Serwery: {count}', unknownPing: '?', directoryHint: 'Puste pole czyta adres z konfiguracji.',
+    error: 'Błąd', serverColumn: 'Serwer', ping: 'Ping',    found: 'Serwery: {count}', unknownPing: '?', directoryHint: 'Puste pole czyta adres z konfiguracji.',
     directory: 'Katalog', direct: 'Po adresie IP', directoryLabel: 'Adres katalogu',
     filterHint: 'Szukaj po nazwie serwera', ipHint: 'IP lub host, np. 192.168.1.20',
     connect: 'Połącz', invalid: 'Podaj adres IP lub nazwę hosta.', badPort: 'Port musi być liczbą 1-65535.',
@@ -568,7 +591,7 @@ internal static class MultiplayerPanel
   } : {
     refresh: 'Refresh', status: 'Searching the directory...', empty: 'No servers in the directory.',
     join: 'Connect', players: 'players', footer: 'After picking a server, load a save to connect.',
-    saved: 'Server set to', error: 'Error', serverColumn: 'Server', ping: 'Ping',
+    error: 'Error', serverColumn: 'Server', ping: 'Ping',
     found: 'Servers: {count}', unknownPing: '?', directoryHint: 'An empty field reads the configured address.',
     directory: 'Directory', direct: 'By IP address', directoryLabel: 'Directory address',
     filterHint: 'Search by server name', ipHint: 'IP or host, e.g. 192.168.1.20',
@@ -758,7 +781,8 @@ internal static class MultiplayerPanel
     const port = portText ? Number(portText) : DEFAULT_PORT;
     if (!Number.isInteger(port) || port < 1 || port > 65535) { setDirectStatus(t.badPort, 'error'); return; }
 
-    setDirectStatus(`${t.saved} ${host}:${port}`, 'ok');
+    // No message here: the plugin closes this panel and opens the game's save list.
+    setDirectStatus('');
     sendToGame('joinServer', { host, port, name: host });
   };
 
@@ -784,9 +808,12 @@ internal static class MultiplayerPanel
         setDirectStatus(t.error + ': ' + payload.error, 'error');
         return;
       }
-      setStatus(`${t.saved} ${payload.host}:${payload.port}`, 'ok');
-      setDirectStatus(`${t.saved} ${payload.host}:${payload.port}`, 'ok');
-      footer.textContent = t.footer;
+      // The plugin closes the panel and opens the game's save list. Only outside the main menu
+      // is there nothing to open, and then the hint says that a save starts the connection.
+      if (payload.openedLoad === false) {
+        setStatus(t.directReady, 'ok');
+        setDirectStatus(t.directReady, 'ok');
+      }
     }
   });
 

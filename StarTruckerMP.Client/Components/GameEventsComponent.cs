@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json.Serialization;
 using System.Threading;
+using Il2CppInterop.Runtime.Attributes;
 using StarTruckerMP.Client.Synchronization;
 using StarTruckerMP.Client.UI;
 using StarTruckerMP.Shared;
@@ -40,6 +41,61 @@ public class GameEventsComponent : MonoBehaviour
     }
 
     private bool _loaded;
+
+    /// <summary>
+    /// Work that has to touch the game's objects waits here and runs from Update: overlay
+    /// messages arrive on the pipe thread, and a Unity object may only be used on the main thread.
+    /// </summary>
+    private static readonly List<(float Delay, Action Action)> MainThreadQueue = new();
+
+    [HideFromIl2Cpp]
+    public static void RunOnMainThread(Action action, float delaySeconds = 0f)
+    {
+        if (action == null)
+            return;
+
+        lock (MainThreadQueue)
+            MainThreadQueue.Add((Math.Max(0f, delaySeconds), action));
+    }
+
+    [HideFromIl2Cpp]
+    private static void DrainMainThreadQueue()
+    {
+        var delta = Time.unscaledDeltaTime;
+        var ready = new List<Action>();
+
+        lock (MainThreadQueue)
+        {
+            for (var index = MainThreadQueue.Count - 1; index >= 0; index--)
+            {
+                var (delay, action) = MainThreadQueue[index];
+                delay -= delta;
+                if (delay > 0f)
+                {
+                    MainThreadQueue[index] = (delay, action);
+                    continue;
+                }
+
+                MainThreadQueue.RemoveAt(index);
+                ready.Add(action);
+            }
+        }
+
+        // The loop above walks backwards, so reverse the batch to keep the queue in order.
+        ready.Reverse();
+
+        foreach (var action in ready)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                App.Log.LogError("[MainThread] Queued action failed: " + exception);
+            }
+        }
+    }
 
     /// <summary>Set once when the HUD cannot be reached, so Update stops calling into it.</summary>
     private bool _hudUnavailable;
@@ -207,6 +263,8 @@ public class GameEventsComponent : MonoBehaviour
     
     private void Update()
     {
+        DrainMainThreadQueue();
+
         // Unity objects may only be read on the main thread, so the position threads get a copy
         // of the pose instead of touching the game objects themselves.
         CapturePoses();

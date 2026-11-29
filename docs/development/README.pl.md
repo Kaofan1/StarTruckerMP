@@ -79,8 +79,9 @@ dodać, ten sam panel otwiera `F9`, a `[Interface] MenuButton = false` wyłącza
 Panel to zwykły HTML w procesie overlaya, ale serwowany z pętli zwrotnej `TcpListener` uruchamianej
 przez plugin (`http://127.0.0.1:<port>/`), a nie z wbudowanego albo `data:` URL, bo host CEF pokazuje
 dla nich własną stronę błędu. `[Connection] DirectoryUrl` wybiera katalog, który czyta panel. Wybór
-serwera zapisuje `ServerAddress` i `ServerPort` oraz konfigurację pluginu; samo połączenie startuje
-po wczytaniu zapisu.
+serwera zapisuje `ServerAddress` i `ServerPort` oraz konfigurację pluginu, zamyka panel i otwiera
+własną listę zapisów gry, czyli ekran, który pokazuje pozycja **Wczytaj**, więc gracz przechodzi z
+listy serwerów prosto do wybranego zapisu; samo połączenie startuje po wczytaniu zapisu.
 
 Pole adresu na dole jest opcjonalne: gdy jest puste, panel czyta `[Connection] DirectoryUrl`, więc pełna
 lista pojawia się zaraz po otwarciu panelu. Każdy wiersz pokazuje swoją pozycję na przefiltrowanej
