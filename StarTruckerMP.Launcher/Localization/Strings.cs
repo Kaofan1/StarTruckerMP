@@ -569,9 +569,17 @@ internal static class Strings
     public static string UpdateFailed(string reason) =>
         T($"Update failed: {reason}", $"Aktualizacja nie powiodła się: {reason}");
 
+    public static string UpdateChecksumMismatch =>
+        T("The downloaded package does not match the release checksum, so nothing was replaced. Try again.",
+            "Pobrana paczka nie zgadza się z sumą kontrolną wydania, więc nic nie zostało podmienione. Spróbuj ponownie.");
+
+    public static string UpdatePackageMismatch =>
+        T("The downloaded launcher reports a different version than the release, so nothing was replaced. Try again.",
+            "Pobrany launcher zgłasza inną wersję niż wydanie, więc nic nie zostało podmienione. Spróbuj ponownie.");
+
     public static string UpdateAssetMissing =>
-        T("This release has no launcher package to download.",
-            "To wydanie nie ma paczki launchera do pobrania.");
+        T("This release has no launcher package yet. Wait a moment and press Update now again.",
+            "To wydanie nie ma jeszcze paczki launchera. Poczekaj chwilę i naciśnij Zaktualizuj teraz ponownie.");
 
     public static string UpdateHelperFailed =>
         T("Could not start the update helper.", "Nie udało się uruchomić programu aktualizującego.");

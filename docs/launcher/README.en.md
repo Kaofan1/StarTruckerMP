@@ -72,11 +72,17 @@ under the version in the header and a **NEW RELEASE** card in the right column s
 from the GitHub release description (headings, bullets and commit links are shortened to fit the narrow
 column).
 
-Clicking that button updates the launcher without visiting GitHub: it downloads
+Nothing is downloaded or installed until **Update now** is pressed: the check only shows the banner and the
+card. Clicking it updates the launcher without visiting GitHub: it downloads
 `StarTruckerMP-Launcher-win-x64.zip` (progress shows in the status pill and the log), closes itself, swaps its
 own files in the background and starts the new build. When the launcher folder is not writable (for example a
 machine-wide install), the portable zip is replaced by `StarTruckerMP-Setup.exe` running silently
 (`/SILENT`), which also swaps the files after the window closed.
+
+The package is checked before anything is replaced: the SHA-256 digest GitHub reports for the asset has to
+match the download, the new launcher has to report the release version, and the previous launcher is kept as
+`StarTruckerMP.Launcher.exe.bak` next to the new one. When the button reports a missing package or a failed
+check, press it again after a moment.
 
 The check repeats every 5 minutes while the window is open, so a new release shows up without closing and
 reopening the launcher. The check is silent: no internet or a GitHub API rate limit only adds a line to the log

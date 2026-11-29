@@ -1240,9 +1240,9 @@ internal sealed class MainWindow : Window
             if (logUpToDate)
                 _log.Log(Strings.UpdateFound(update.Name, update.Tag, update.PageUrl));
 
-            // An update should not wait for a click: download it now and let the helper swap the
-            // files when the window closes. The button remains the retry when a download fails.
-            await StageAndRestartAsync(update);
+            // Finding an update only fills the card and the banner: nothing is downloaded or
+            // installed until the player presses "Update now", so a background check can never
+            // restart the launcher on its own.
         }
         catch (Exception exception)
         {
@@ -1310,7 +1310,33 @@ internal sealed class MainWindow : Window
         if (_busy)
             return;
 
-        await StageAndRestartAsync(_pendingUpdate);
+        // A release can appear on GitHub a few seconds before its files finish uploading, and the
+        // cached card would then carry no download link. The release is read again right here, so
+        // the button always works from fresh data.
+        try
+        {
+            var latest = await UpdateChecker.FindUpdateAsync(System.Threading.CancellationToken.None);
+
+            if (latest is null)
+            {
+                await CheckForUpdatesAsync(logUpToDate: false);
+                _log.Log(Strings.UpToDate(UpdateChecker.CurrentVersion.ToString(3)));
+                return;
+            }
+
+            if (latest.PortableUrl is null && latest.InstallerUrl is null)
+            {
+                _log.Log(Strings.UpdateFailed(Strings.UpdateAssetMissing));
+                return;
+            }
+
+            _pendingUpdate = latest;
+            await StageAndRestartAsync(latest);
+        }
+        catch (Exception exception)
+        {
+            _log.Log(Strings.UpdateFailed(exception.Message));
+        }
     }
 
     /// <summary>

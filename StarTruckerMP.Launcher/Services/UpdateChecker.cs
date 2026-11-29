@@ -13,7 +13,9 @@ internal sealed record LauncherUpdate(
     Version Version,
     string PageUrl,
     string? PortableUrl,
+    string? PortableDigest,
     string? InstallerUrl,
+    string? InstallerDigest,
     string? Notes);
 
 /// <summary>
@@ -117,7 +119,7 @@ internal static class UpdateChecker
             var name = release.TryGetProperty("name", out var nameElement) ? nameElement.GetString() : null;
             var pageUrl = release.TryGetProperty("html_url", out var urlElement) ? urlElement.GetString() : null;
 
-            var (portableUrl, installerUrl) = ReadAssetUrls(release);
+            var (portableUrl, portableDigest, installerUrl, installerDigest) = ReadAssetUrls(release);
             var notes = release.TryGetProperty("body", out var bodyElement) ? bodyElement.GetString() : null;
 
             newest = new LauncherUpdate(
@@ -126,20 +128,29 @@ internal static class UpdateChecker
                 version,
                 string.IsNullOrWhiteSpace(pageUrl) ? ReleasesPageUrl : pageUrl,
                 portableUrl,
+                portableDigest,
                 installerUrl,
+                installerDigest,
                 notes);
         }
 
         return newest;
     }
 
-    private static (string? Portable, string? Installer) ReadAssetUrls(JsonElement release)
+    /// <summary>
+    /// Reads the download links and, when GitHub reports one, the SHA-256 digest of each asset, so
+    /// the download can be checked before anything is installed.
+    /// </summary>
+    private static (string? Portable, string? PortableDigest, string? Installer, string? InstallerDigest)
+        ReadAssetUrls(JsonElement release)
     {
         if (!release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
-            return (null, null);
+            return (null, null, null, null);
 
         string? portable = null;
+        string? portableDigest = null;
         string? installer = null;
+        string? installerDigest = null;
 
         foreach (var asset in assets.EnumerateArray())
         {
@@ -149,12 +160,23 @@ internal static class UpdateChecker
             if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(url))
                 continue;
 
+            var digest = asset.TryGetProperty("digest", out var digestElement) &&
+                         digestElement.ValueKind == JsonValueKind.String
+                ? digestElement.GetString()
+                : null;
+
             if (string.Equals(name, PortableAssetName, StringComparison.OrdinalIgnoreCase))
+            {
                 portable = url;
+                portableDigest = digest;
+            }
             else if (string.Equals(name, InstallerAssetName, StringComparison.OrdinalIgnoreCase))
+            {
                 installer = url;
+                installerDigest = digest;
+            }
         }
 
-        return (portable, installer);
+        return (portable, portableDigest, installer, installerDigest);
     }
 }

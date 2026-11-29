@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -75,11 +76,18 @@ internal static class LauncherUpdater
             var archive = await Downloader.DownloadToTempAsync(update.PortableUrl!, progress, cancellationToken)
                 .ConfigureAwait(false);
 
+            await VerifyDigestAsync(archive, update.PortableDigest, cancellationToken).ConfigureAwait(false);
+
             var extracted = Path.Combine(staging, "files");
             ZipFile.ExtractToDirectory(archive, extracted, true);
             File.Delete(archive);
 
             payloadDirectory = FindLauncherDirectory(extracted, 0);
+
+            // A package that reports another version than the release is not the build the user
+            // asked for, so it is refused before the helper can replace anything.
+            if (payloadDirectory is not null)
+                VerifyPackageVersion(payloadDirectory, update.Version);
         }
 
         if (payloadDirectory is null)
@@ -91,6 +99,8 @@ internal static class LauncherUpdater
 
             var archive = await Downloader.DownloadToTempAsync(update.InstallerUrl!, progress, cancellationToken)
                 .ConfigureAwait(false);
+
+            await VerifyDigestAsync(archive, update.InstallerDigest, cancellationToken).ConfigureAwait(false);
 
             installerPath = Path.Combine(staging, "StarTruckerMP-Setup.exe");
             File.Move(archive, installerPath, true);
@@ -116,6 +126,51 @@ internal static class LauncherUpdater
 
         if (Process.Start(startInfo) is null)
             throw new InvalidOperationException(Strings.UpdateHelperFailed);
+    }
+
+    /// <summary>
+    /// Compares the downloaded file with the SHA-256 digest GitHub reports for the asset, so a
+    /// truncated download or a wrong file can never reach the swap. A release without a digest
+    /// still installs, because older GitHub responses leave the field out.
+    /// </summary>
+    private static async Task VerifyDigestAsync(string path, string? digest, CancellationToken cancellationToken)
+    {
+        const string prefix = "sha256:";
+
+        if (string.IsNullOrWhiteSpace(digest) ||
+            !digest.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        byte[] expected;
+        try
+        {
+            expected = Convert.FromHexString(digest[prefix.Length..].Trim());
+        }
+        catch (FormatException)
+        {
+            // An unexpected digest format must not block an update that otherwise works.
+            return;
+        }
+
+        await using var stream = File.OpenRead(path);
+        var actual = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
+
+        if (!CryptographicOperations.FixedTimeEquals(actual, expected))
+            throw new InvalidOperationException(Strings.UpdateChecksumMismatch);
+    }
+
+    /// <summary>
+    /// The staged launcher has to report the release version, which catches a zip from a different
+    /// release or a build that was published under the wrong tag.
+    /// </summary>
+    private static void VerifyPackageVersion(string payloadDirectory, Version expected)
+    {
+        var info = FileVersionInfo.GetVersionInfo(Path.Combine(payloadDirectory, LauncherExeName));
+
+        if (info.FileMajorPart != expected.Major ||
+            info.FileMinorPart != expected.Minor ||
+            info.FileBuildPart != Math.Max(expected.Build, 0))
+            throw new InvalidOperationException(Strings.UpdatePackageMismatch);
     }
 
     /// <summary>Removes staging folders of earlier attempts, when nothing holds them any more.</summary>
@@ -202,6 +257,18 @@ internal static class LauncherUpdater
 
         if (payloadDirectory is not null)
         {
+            // The previous build stays next to the launcher, so a failed start can be rolled back
+            // by hand instead of reinstalling the launcher.
+            script.AppendLine("$backup = '" + Quote(launcherPath) + ".bak'");
+            script.AppendLine("try {");
+            script.AppendLine(
+                "    Copy-Item -LiteralPath '" + Quote(launcherPath) + "' -Destination $backup " +
+                "-Force -ErrorAction Stop");
+            script.AppendLine("    Write-UpdateLog 'current launcher backed up'");
+            script.AppendLine("} catch {");
+            script.AppendLine("    Write-UpdateLog ('backup failed: ' + $_.Exception.Message)");
+            script.AppendLine("}");
+
             // The exe can stay locked for a moment after the process exits, and a freshly
             // downloaded file may be scanned first, so the copy is retried instead of
             // failing the whole update on the first attempt.

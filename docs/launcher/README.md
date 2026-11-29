@@ -70,11 +70,17 @@ Gdy dostępne jest nowsze wydanie, pod numerem wersji w nagłówku pojawia się 
 przepisaną z opisu wydania na GitHubie (nagłówki, punkty i linki do commitów są skrócone, żeby zmieściły
 się w wąskiej kolumnie).
 
-Kliknięcie tego przycisku aktualizuje launcher bez odwiedzania GitHuba: launcher pobiera paczkę
-`StarTruckerMP-Launcher-win-x64.zip` (postęp widać w pasku statusu i w logu), zamyka się, podmienia własne
-pliki w tle i uruchamia nową wersję. Gdy folder launchera nie jest zapisywalny (np. instalacja dla całego
-systemu), zamiast paczki przenośnej pobierany jest `StarTruckerMP-Setup.exe` i uruchamiany cicho
-(`/SILENT`), także z podmianą plików po zamknięciu okna.
+Nic nie jest pobierane ani instalowane, dopóki nie naciśniesz **Zaktualizuj teraz**: sprawdzenie tylko
+pokazuje pasek i kartę. Kliknięcie tego przycisku aktualizuje launcher bez odwiedzania GitHuba: launcher
+pobiera paczkę `StarTruckerMP-Launcher-win-x64.zip` (postęp widać w pasku statusu i w logu), zamyka się,
+podmienia własne pliki w tle i uruchamia nową wersję. Gdy folder launchera nie jest zapisywalny (np.
+instalacja dla całego systemu), zamiast paczki przenośnej pobierany jest `StarTruckerMP-Setup.exe` i
+uruchamiany cicho (`/SILENT`), także z podmianą plików po zamknięciu okna.
+
+Paczka jest sprawdzana, zanim cokolwiek zostanie podmienione: suma SHA-256 podana przez GitHuba musi się
+zgadzać z pobranym plikiem, nowy launcher musi zgłaszać wersję wydania, a poprzedni launcher zostaje obok
+jako `StarTruckerMP.Launcher.exe.bak`. Gdy przycisk zgłosi brak paczki albo nieudane sprawdzenie, naciśnij
+go ponownie po chwili.
 
 Sprawdzenie powtarza się co 5 minut, dopóki okno jest otwarte, więc nowe wydanie pojawia się bez zamykania
 i ponownego uruchamiania launchera. Sprawdzenie jest ciche: brak internetu lub limit GitHub API kończy się
