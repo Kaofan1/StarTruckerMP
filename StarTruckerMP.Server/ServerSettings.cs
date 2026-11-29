@@ -38,4 +38,12 @@ public class ServerSettings
     // Name and description shown in the launcher search.
     public string DirectoryName { get; set; } = string.Empty;
     public string DirectoryDescription { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Name players see for this server: the configured directory name, or the machine name with
+    /// a StarTruckerMP suffix when none is set.
+    /// </summary>
+    public string DisplayName => string.IsNullOrWhiteSpace(DirectoryName)
+        ? $"{Environment.MachineName} StarTruckerMP"
+        : DirectoryName.Trim();
 }

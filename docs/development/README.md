@@ -96,10 +96,11 @@ server port.
 
 The server list and the HUD are two separate overlay processes, each with its own IPC pipe and window:
 the `Multiplayer` button opens the server list in one, and `F2` toggles the small panel in the other with
-the server address, the connection state, the online player count and this player's network id. Both
-pages are served by the plugin and keep their click-through or interactive behaviour independently, so
-opening one never replaces the page of the other. The count comes from the public `/status/summary`
-endpoint of the server.
+the server name, the connection state, the online player count and this player's network id. Both pages
+are served by the plugin and keep their click-through or interactive behaviour independently, so opening
+one never replaces the page of the other. The name and the capacity come from the public
+`/status/summary` endpoint of the server; the count itself comes from the protocol, which reports every
+connected player, so it is never missing while the session is up.
 
 ## Conventions
 
@@ -138,10 +139,12 @@ A release contains up to eight files:
 Every release ships the Windows server package, even when the server did not change: the launcher
 downloads `StarTruckerMP-server-win-x64.zip` from the newest release and compares the release tag with
 `package-tag.txt`, so a missing asset would freeze the server package on an old tag. Rebuild it with
-`-p:Version=1.0.<N>` so the file version matches the tag.
+`-p:Version=<version>` so the file version matches the tag.
 
-The launcher version is stamped as `1.0.<run_number>`, which matches the `alpha-v<N>` release tag the
-update checker compares against.
+The tag carries the version: `alpha-v1.1.0` is the release stamped `1.1.0`, and the update checker
+compares those two directly. A patch number stops at 100: after `1.0.100` the next version is `1.1.0`,
+not `1.0.101`. The build scripts accept a full version as well as a plain build number, which still
+means `1.0.<number>`, so old commands keep working.
 
 ## Documentation
 

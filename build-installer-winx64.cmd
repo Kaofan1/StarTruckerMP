@@ -18,9 +18,13 @@ if not defined ISCC (
 call "%ROOT%build-launcher-winx64.cmd" %~1
 if errorlevel 1 exit /b 1
 
-rem Same build number as the launcher, so the installed app reports 1.0.<N>.
+rem Same version as the launcher, so the installed app reports what the release tag says.
+set "VERSION=%~1"
+if not "%~1"=="" echo %~1| findstr /c:"." >nul
+if not "%~1"=="" if errorlevel 1 set "VERSION=1.0.%~1"
+
 set "ISCC_VERSION_ARGS="
-if not "%~1"=="" set "ISCC_VERSION_ARGS=/DMyAppVersion=1.0.%~1"
+if not "%~1"=="" set "ISCC_VERSION_ARGS=/DMyAppVersion=%VERSION%"
 
 echo.
 echo Building the installer with "%ISCC%"...

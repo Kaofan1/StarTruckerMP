@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -39,6 +40,10 @@ public class Network
     private static bool _handshakeCompleted = false;
     private static int _netId = -1;
 
+    // Ids of the other players the server reported since this connection started. The protocol
+    // already sends every connected player, so this is the exact online count the F2 panel shows.
+    private static readonly HashSet<int> _peers = new();
+
     // ── Encryption ────────────────────────────────────────────────────────────
     /// <summary>Ephemeral ECDH key pair generated before connecting. Disposed after session key derivation.</summary>
     private static ECDiffieHellman? _ephemeralKey;
@@ -49,6 +54,9 @@ public class Network
 
     /// <summary>True between the protocol welcome and the peer disconnect.</summary>
     public static bool IsConnected => _handshakeCompleted;
+
+    /// <summary>Players online, this one included, as the server reported them.</summary>
+    public static int PlayerCount => _handshakeCompleted ? _peers.Count + 1 : 0;
 
     /// <summary>True once the player explicitly picked a server in this game launch.</summary>
     public static bool IsConnectRequested => _connectRequested;
@@ -310,6 +318,7 @@ public class Network
 
     private static void HandlePlayerDisconnected(PlayerDisconnectedDto disconnected)
     {
+        _peers.Remove(disconnected.NetId);
         OnPlayerDisconnected?.Invoke(disconnected.NetId);
     }
 
@@ -320,6 +329,8 @@ public class Network
             App.Log.LogInfo("Received own player snapshot, ignoring.");
             return;
         }
+
+        _peers.Add(snapshot.NetId);
 
         // The name is raised before the sector update that creates the remote player, so the label
         // exists with the right text from its first frame.
@@ -457,12 +468,14 @@ public class Network
     {
         App.Log.LogInfo($"Disconnected from server {peer.Address}:{peer.Port} ({disconnectInfo.Reason})");
         _handshakeCompleted = false;
+        _peers.Clear();
         OnDisconnected?.Invoke();
     }
 
     private static void ListenerOnPeerConnectedEvent(NetPeer peer)
     {
         _handshakeCompleted = false;
+        _peers.Clear();
         _sessionCipher?.Dispose();
         _sessionCipher = null;
 

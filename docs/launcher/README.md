@@ -64,11 +64,12 @@ sam przechodzi na domyślne urządzenie.
 
 ## Sprawdzanie aktualizacji
 
-Przy starcie launcher pyta GitHub Releases o najnowsze wydanie (`alpha-v<N>`) i porównuje je z własną wersją.
-CI buduje launcher jako `1.0.<N>`, więc numer wydania i numer builda są zgodne. Gdy dostępne jest nowsze
-wydanie, pod numerem wersji w nagłówku pojawia się przycisk **Dostępna aktualizacja · Alpha v0.N**,
-a w prawej kolumnie karta **NOWA WERSJA** z listą zmian przepisaną z opisu wydania na GitHubie
-(nagłówki, punkty i linki do commitów są skrócone, żeby zmieściły się w wąskiej kolumnie).
+Przy starcie launcher pyta GitHub Releases o najnowsze wydanie (`alpha-v<wersja>`) i porównuje je z własną
+wersją. Tag niesie wersję, na przykład `alpha-v1.1.0`, więc wydanie i działający launcher się zgadzają.
+Gdy dostępne jest nowsze wydanie, pod numerem wersji w nagłówku pojawia się przycisk
+**Dostępna aktualizacja · StarTruckerMP 1.1.0**, a w prawej kolumnie karta **NOWA WERSJA** z listą zmian
+przepisaną z opisu wydania na GitHubie (nagłówki, punkty i linki do commitów są skrócone, żeby zmieściły
+się w wąskiej kolumnie).
 
 Kliknięcie tego przycisku aktualizuje launcher bez odwiedzania GitHuba: launcher pobiera paczkę
 `StarTruckerMP-Launcher-win-x64.zip` (postęp widać w pasku statusu i w logu), zamyka się, podmienia własne

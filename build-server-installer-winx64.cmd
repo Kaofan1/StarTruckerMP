@@ -21,8 +21,13 @@ if exist "%LOCALAPPDATA%\dotnet-sdk-10\dotnet.exe" (
     set "DOTNET_ROOT=%LOCALAPPDATA%\dotnet-sdk-10"
 )
 
+rem A full version such as 1.1.0 is used as it is; a plain build number means 1.0.<N>.
+set "VERSION=%~1"
+if not "%~1"=="" echo %~1| findstr /c:"." >nul
+if not "%~1"=="" if errorlevel 1 set "VERSION=1.0.%~1"
+
 set "VERSION_ARGS="
-if not "%~1"=="" set "VERSION_ARGS=-p:Version=1.0.%~1"
+if not "%~1"=="" set "VERSION_ARGS=-p:Version=%VERSION%"
 
 echo Publishing StarTruckerMP server (win-x64, self-contained)...
 if exist "%OUT%" rd /s /q "%OUT%"
@@ -50,7 +55,7 @@ if exist "%OUT%\certs" rd /s /q "%OUT%\certs"
 echo.
 echo Building the server installer with "%ISCC%"...
 set "ISCC_VERSION_ARGS="
-if not "%~1"=="" set "ISCC_VERSION_ARGS=/DMyAppVersion=1.0.%~1"
+if not "%~1"=="" set "ISCC_VERSION_ARGS=/DMyAppVersion=%VERSION%"
 "%ISCC%" %ISCC_VERSION_ARGS% /DSourceDir="..\artifacts\server-win" "%ROOT%installer\StarTruckerMP-Server.iss"
 
 if not "%ERRORLEVEL%"=="0" (

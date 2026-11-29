@@ -55,11 +55,11 @@ internal static class LauncherUpdater
         var appDirectory = AppDirectory;
 
         Directory.CreateDirectory(StagingRoot);
-        CleanupOldStaging(update.Number);
+        CleanupOldStaging(update.Version.ToString());
 
         var staging = Path.Combine(
             StagingRoot,
-            $"update-{update.Number}-{DateTime.UtcNow:yyyyMMdd-HHmmss}");
+            $"update-{update.Version}-{DateTime.UtcNow:yyyyMMdd-HHmmss}");
         Directory.CreateDirectory(staging);
 
         string? payloadDirectory = null;
@@ -119,11 +119,11 @@ internal static class LauncherUpdater
     }
 
     /// <summary>Removes staging folders of earlier attempts, when nothing holds them any more.</summary>
-    private static void CleanupOldStaging(int number)
+    private static void CleanupOldStaging(string version)
     {
         try
         {
-            foreach (var directory in Directory.EnumerateDirectories(StagingRoot, $"update-{number}*"))
+            foreach (var directory in Directory.EnumerateDirectories(StagingRoot, $"update-{version}*"))
             {
                 try
                 {

@@ -10,16 +10,17 @@ namespace StarTruckerMP.Launcher.Services;
 internal sealed record LauncherUpdate(
     string Tag,
     string Name,
-    int Number,
+    Version Version,
     string PageUrl,
     string? PortableUrl,
     string? InstallerUrl,
     string? Notes);
 
 /// <summary>
-/// Checks GitHub releases for a newer launcher build. CI stamps the launcher assembly as
-/// <c>1.0.&lt;run number&gt;</c> and publishes it under the tag <c>alpha-v&lt;run number&gt;</c>,
-/// so the release number is compared with the build part of the running assembly.
+/// Checks GitHub releases for a newer launcher build. A release is published under the tag
+/// <c>alpha-v&lt;version&gt;</c>, for example <c>alpha-v1.1.0</c>, and carries the same version the
+/// launcher assembly is stamped with. Older releases used a bare build number
+/// (<c>alpha-v101</c>), which stands for <c>1.0.101</c>, so they still compare correctly.
 /// A locally built launcher (1.0.0) simply reports the newest published release.
 /// </summary>
 internal static class UpdateChecker
@@ -35,10 +36,46 @@ internal static class UpdateChecker
     private const string RequestUri = "https://api.github.com/repos/Kaofan1/StarTruckerMP/releases?per_page=30";
 
     private static readonly Regex TagRegex = new(
-        @"^alpha-v(?<number>[0-9]+)$",
+        @"^alpha-v(?<version>[0-9]+(?:\.[0-9]+){0,2})$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public static Version CurrentVersion => typeof(UpdateChecker).Assembly.GetName().Version ?? new Version(1, 0, 0);
+
+    /// <summary>
+    /// Reads the version out of a release tag. A dotted tag is that exact version; a bare number is
+    /// the old scheme and means <c>1.0.&lt;number&gt;</c>.
+    /// </summary>
+    private static bool TryReadVersion(string tag, out Version version)
+    {
+        version = new Version(1, 0, 0);
+
+        var match = TagRegex.Match(tag);
+        if (!match.Success)
+            return false;
+
+        var text = match.Groups["version"].Value;
+        if (text.Contains('.', StringComparison.Ordinal))
+        {
+            if (!Version.TryParse(text, out var parsed) || parsed is null)
+                return false;
+
+            version = parsed;
+            return true;
+        }
+
+        if (!int.TryParse(text, out var build))
+            return false;
+
+        version = new Version(1, 0, build);
+        return true;
+    }
+
+    /// <summary>
+    /// Assembly versions carry four parts and a tag may carry two or three, so the comparison uses
+    /// only major, minor and build; otherwise a release tag would look newer than its own build.
+    /// </summary>
+    private static Version CompareKey(Version version) =>
+        new(version.Major, version.Minor, version.Build < 0 ? 0 : version.Build);
 
     /// <summary>
     /// Returns the newest release newer than this build, or null when the launcher is current.
@@ -59,7 +96,7 @@ internal static class UpdateChecker
         if (document.RootElement.ValueKind != JsonValueKind.Array)
             return null;
 
-        var current = CurrentVersion.Build;
+        var current = CompareKey(CurrentVersion);
         LauncherUpdate? newest = null;
 
         foreach (var release in document.RootElement.EnumerateArray())
@@ -71,11 +108,10 @@ internal static class UpdateChecker
             if (tag is null)
                 continue;
 
-            var match = TagRegex.Match(tag);
-            if (!match.Success || !int.TryParse(match.Groups["number"].Value, out var number) || number <= current)
+            if (!TryReadVersion(tag, out var version) || CompareKey(version) <= current)
                 continue;
 
-            if (newest is not null && number <= newest.Number)
+            if (newest is not null && CompareKey(version) <= CompareKey(newest.Version))
                 continue;
 
             var name = release.TryGetProperty("name", out var nameElement) ? nameElement.GetString() : null;
@@ -87,7 +123,7 @@ internal static class UpdateChecker
             newest = new LauncherUpdate(
                 tag,
                 string.IsNullOrWhiteSpace(name) ? tag : name,
-                number,
+                version,
                 string.IsNullOrWhiteSpace(pageUrl) ? ReleasesPageUrl : pageUrl,
                 portableUrl,
                 installerUrl,

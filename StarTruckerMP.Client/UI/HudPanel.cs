@@ -9,9 +9,10 @@ using StarTruckerMP.Client.Synchronization;
 namespace StarTruckerMP.Client.UI;
 
 /// <summary>
-/// The small in-game panel F2 shows: whether the game is connected, how many players are online and
-/// which network id this player has. It is a local page like the server browser, so it works in the
-/// main menu and in a session, and it stays click-through because it only displays state.
+/// The small in-game panel F2 shows: the server name, whether the game is connected, how many
+/// players are online and which network id this player has. It is a local page like the server
+/// browser, so it works in the main menu and in a session, and it stays click-through because it
+/// only displays state.
 /// </summary>
 internal static class HudPanel
 {
@@ -22,6 +23,7 @@ internal static class HudPanel
     private static volatile bool _suspendedForPanel;
     private static volatile int _players = -1;
     private static volatile int _capacity;
+    private static volatile string _serverName = "";
     private static long _nextPlayerPoll;
 
     private const int PlayerPollIntervalMs = 5000;
@@ -48,7 +50,7 @@ internal static class HudPanel
             _suspendedForPanel = false;
             App.Log.LogInfo("[Hud] Shown.");
             PushState();
-            PollPlayers(force: true);
+            PollServer(force: true);
         }
         catch (Exception exception)
         {
@@ -112,7 +114,7 @@ internal static class HudPanel
             // The page is ready: it asks for the state instead of waiting for the next change,
             // because the overlay process starts long before the browser finishes loading.
             PushState();
-            PollPlayers(force: true);
+            PollServer(force: true);
         }
     }
 
@@ -129,51 +131,93 @@ internal static class HudPanel
         OverlayManager.PostMessage("hudState", new
         {
             connected,
-            server = $"{App.ServerAddress.Value}:{App.ServerPort.Value}",
+            server = DisplayName(),
+            address = $"{App.ServerAddress.Value}:{App.ServerPort.Value}",
             netId = connected ? Network.NetId : -1,
             players = _players,
             capacity = _capacity
         });
     }
 
+    /// <summary>
+    /// The name the server reports, the name picked in the Multiplayer panel, or the address when
+    /// neither is known. The panel shows this instead of the bare IP and port.
+    /// </summary>
+    private static string DisplayName()
+    {
+        if (!string.IsNullOrWhiteSpace(_serverName))
+            return _serverName;
+
+        var picked = App.ServerName.Value?.Trim();
+        if (!string.IsNullOrWhiteSpace(picked))
+            return picked;
+
+        return $"{App.ServerAddress.Value}:{App.ServerPort.Value}";
+    }
+
     /// <summary>Called from the game update loop, so the player count follows the session.</summary>
     public static void Tick()
     {
         if (_visible)
-            PollPlayers(force: false);
+            PollServer(force: false);
     }
 
-    private static void PollPlayers(bool force)
+    private static void PollServer(bool force)
     {
         if (!Network.IsConnected)
         {
             if (_players != -1)
+            {
+                _players = -1;
+                _capacity = 0;
                 PushState();
+            }
+
             return;
         }
 
+        // The protocol reports every connected player, so this count is exact and needs no HTTPS
+        // request. The summary endpoint only adds the server capacity and its name.
+        var players = Network.PlayerCount;
+        var changed = players != _players;
+        _players = players;
+
         var now = Environment.TickCount64;
-        if (!force && now < Interlocked.Read(ref _nextPlayerPoll))
-            return;
-
-        Interlocked.Exchange(ref _nextPlayerPoll, now + PlayerPollIntervalMs);
-
-        Plugin.StartAttachedThread(() =>
+        if (force || now >= Interlocked.Read(ref _nextPlayerPoll))
         {
-            var (players, capacity) = FetchPlayersAsync().GetAwaiter().GetResult();
-            if (players < 0)
-                return;
+            Interlocked.Exchange(ref _nextPlayerPoll, now + PlayerPollIntervalMs);
 
-            _players = players;
-            _capacity = capacity;
+            Plugin.StartAttachedThread(() =>
+            {
+                var (capacity, name) = FetchSummaryAsync().GetAwaiter().GetResult();
 
-            if (_visible)
-                PushState();
-        });
+                var updated = false;
+                if (capacity > 0 && capacity != _capacity)
+                {
+                    _capacity = capacity;
+                    updated = true;
+                }
+
+                if (!string.IsNullOrWhiteSpace(name) &&
+                    !string.Equals(name, _serverName, StringComparison.Ordinal))
+                {
+                    _serverName = name;
+                    updated = true;
+                }
+
+                if (updated && _visible)
+                    PushState();
+            });
+        }
+
+        if (changed || force)
+            PushState();
     }
 
-    /// <summary>The server publishes counts only, so this endpoint needs no session token.</summary>
-    private static async Task<(int Players, int Capacity)> FetchPlayersAsync()
+    /// <summary>
+    /// The server publishes its name and player counts only, so this endpoint needs no session token.
+    /// </summary>
+    private static async Task<(int Capacity, string? Name)> FetchSummaryAsync()
     {
         var url = $"https://{App.ServerAddress.Value}:{App.ServerPort.Value}/status/summary";
 
@@ -181,25 +225,27 @@ internal static class HudPanel
         {
             using var response = await Client.GetAsync(url).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                return (-1, 0);
+                return (0, null);
 
             var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             using var document = JsonDocument.Parse(json);
-            if (!document.RootElement.TryGetProperty("players", out var playersValue) ||
-                !playersValue.TryGetInt32(out var players))
-                return (-1, 0);
 
             var capacity = document.RootElement.TryGetProperty("capacity", out var capacityValue) &&
                            capacityValue.TryGetInt32(out var parsed)
                 ? parsed
                 : 0;
 
-            return (players, capacity);
+            var name = document.RootElement.TryGetProperty("name", out var nameValue) &&
+                       nameValue.ValueKind == JsonValueKind.String
+                ? nameValue.GetString()?.Trim()
+                : null;
+
+            return (capacity, name);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
         {
             // An older server has no summary endpoint or is not reachable right now.
-            return (-1, 0);
+            return (0, null);
         }
     }
 
@@ -236,6 +282,7 @@ internal static class HudPanel
   .row { display: flex; justify-content: space-between; gap: 24px; }
   .row span { color: #93a1af; }
   .row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  #server { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row b.online { color: #5bc8b0; }
   .row b.offline { color: #e2573f; }
   .hint { margin-top: 8px; padding-top: 6px; border-top: 1px solid #1b2634;
@@ -292,7 +339,11 @@ internal static class HudPanel
     if (!message || message.type !== 'hudState') return;
     const payload = message.payload || {};
 
-    elements.server.textContent = payload.server || '-';
+    const serverName = payload.server || '-';
+    elements.server.textContent = serverName;
+    elements.server.title = payload.address && payload.address !== serverName
+      ? `${serverName} (${payload.address})`
+      : serverName;
 
     const connected = payload.connected === true;
     elements.session.textContent = connected ? t.online : t.offline;

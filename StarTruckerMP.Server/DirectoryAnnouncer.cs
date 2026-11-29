@@ -87,9 +87,7 @@ internal sealed class DirectoryAnnouncer : BackgroundService
     /// <summary>One heartbeat. The first call registers and keeps the id and token for later beats.</summary>
     private async Task AnnounceAsync(string baseUrl, CancellationToken cancellationToken, bool canRetry = true)
     {
-        var name = string.IsNullOrWhiteSpace(_settings.DirectoryName)
-            ? $"{Environment.MachineName} StarTruckerMP"
-            : _settings.DirectoryName.Trim();
+        var name = _settings.DisplayName;
 
         var host = ResolveHost();
         var port = (int)_settings.Port;

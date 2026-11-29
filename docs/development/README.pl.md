@@ -89,10 +89,11 @@ liście, liczbę graczy z ostatniego heartbeatu i ping, który plugin mierzy prz
 serwera.
 
 Lista serwerów i HUD to dwa osobne procesy overlaya, każdy z własną rurą IPC i własnym oknem: przycisk
-`Multiplayer` otwiera listę serwerów w jednym, a `F2` włącza w drugim mały panel z adresem serwera, stanem
+`Multiplayer` otwiera listę serwerów w jednym, a `F2` włącza w drugim mały panel z nazwą serwera, stanem
 połączenia, liczbą graczy online i identyfikatorem sieciowym tego gracza. Obie strony są serwowane przez
 plugin i niezależnie od siebie pozostają click-through albo interaktywne, więc otwarcie jednej nigdy nie
-podmienia strony drugiej. Liczba graczy pochodzi z publicznego endpointu `/status/summary` serwera.
+podmienia strony drugiej. Nazwa i limit miejsc pochodzą z publicznego endpointu `/status/summary` serwera,
+a sam licznik z protokołu, który raportuje każdego podłączonego gracza, więc podczas sesji nigdy go nie brakuje.
 
 ## Konwencje
 
@@ -132,10 +133,12 @@ Wydanie zawiera do ośmiu plików:
 Każde wydanie zawiera paczkę serwera dla Windows, nawet gdy sam serwer się nie zmienił: launcher
 pobiera `StarTruckerMP-server-win-x64.zip` z najnowszego wydania i porównuje tag wydania z plikiem
 `package-tag.txt`, więc brak tego assetu zatrzymałby paczkę serwera na starym tagu. Buduj ją z
-`-p:Version=1.0.<N>`, żeby wersja pliku zgadzała się z tagiem.
+`-p:Version=<wersja>`, żeby wersja pliku zgadzała się z tagiem.
 
-Wersja launchera jest stemplowana jako `1.0.<run_number>` i odpowiada tagowi `alpha-v<N>`, z którym
-porównuje się checker aktualizacji.
+Tag niesie wersję: `alpha-v1.1.0` to wydanie ze stemplem `1.1.0`, a checker aktualizacji porównuje
+je bezpośrednio. Numer poprawki kończy się na 100: po `1.0.100` następna wersja to `1.1.0`, a nie
+`1.0.101`. Skrypty budujące przyjmują pełną wersję oraz sam numer builda, który nadal oznacza
+`1.0.<numer>`, więc stare polecenia działają bez zmian.
 
 ## Dokumentacja
 

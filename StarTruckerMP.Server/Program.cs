@@ -246,7 +246,7 @@ internal class Program
             }
 
             return Results.Json(
-                new { players = online, capacity = (int)settings.MaxPlayers },
+                new { name = settings.DisplayName, players = online, capacity = (int)settings.MaxPlayers },
                 ServerDirectory.JsonOptions);
         });
 

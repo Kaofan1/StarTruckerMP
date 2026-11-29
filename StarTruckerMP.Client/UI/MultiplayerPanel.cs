@@ -173,6 +173,7 @@ internal static class MultiplayerPanel
 
         App.ServerAddress.Value = host;
         App.ServerPort.Value = port.ToString();
+        App.ServerName.Value = name ?? host;
         SaveConfig();
 
         App.Log.LogInfo($"[Multiplayer] Selected server {host}:{port} ({name ?? host}). Opening the save list.");

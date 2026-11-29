@@ -8,6 +8,7 @@ public static class App
 {
     public static ConfigEntry<string> ServerAddress;
     public static ConfigEntry<string> ServerPort;
+    public static ConfigEntry<string> ServerName;
     public static ConfigEntry<string> MicrophoneDeviceName;
     public static ConfigEntry<bool> PreferSystemDefaultMicrophone;
     public static ConfigEntry<float> RadioEffectOutputGain;
@@ -21,6 +22,7 @@ public static class App
         ConfigFile = config;
         ServerAddress = config.Bind("Connection", "ServerAddress", "127.0.0.1", "StarTruckerMP server address");
         ServerPort = config.Bind("Connection", "ServerPort", "7777", "StarTruckerMP server port");
+        ServerName = config.Bind("Connection", "ServerName", string.Empty, "Name of the last server picked in the Multiplayer panel, shown in the F2 panel. The address comes from ServerAddress and ServerPort.");
         DirectoryUrl = config.Bind("Connection", "DirectoryUrl", "https://127.0.0.1:7777", "Server directory read by the Multiplayer panel in the main menu");
         MenuButtonEnabled = config.Bind("Interface", "MenuButton", true, "Add a Multiplayer entry to the game's main menu. F9 always opens the same panel.");
         MicrophoneDeviceName = config.Bind("Audio", "MicrophoneDeviceName", string.Empty, "Exact microphone device name to use. Leave empty to auto-select.");

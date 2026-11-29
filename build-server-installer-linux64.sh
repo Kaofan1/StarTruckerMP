@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Builds StarTruckerMP-Server-linux-x64.run: the Linux server installer with the package inside it.
 #
-# Usage: ./build-server-installer-linux64.sh [build-number]
+# Usage: ./build-server-installer-linux64.sh [version]
+#
+# A full version such as 1.1.0 is used as it is; a plain build number means 1.0.<number>.
 #
 # The result lands in artifacts/server-installer and is safe to publish on its own; it needs no
 # repository checkout and no network access on the target machine.
@@ -13,9 +15,15 @@ DEST="$ROOT/artifacts/server-installer"
 RUN_FILE="$DEST/StarTruckerMP-Server-linux-x64.run"
 PAYLOAD="$DEST/server-linux-payload.tar.gz"
 
+VERSION=""
 VERSION_ARGS=()
 if [[ $# -gt 0 && -n "$1" ]]; then
-    VERSION_ARGS=("-p:Version=1.0.$1")
+    if [[ "$1" == *.* ]]; then
+        VERSION="$1"
+    else
+        VERSION="1.0.$1"
+    fi
+    VERSION_ARGS=("-p:Version=$VERSION")
 fi
 
 DOTNET="dotnet"
@@ -63,6 +71,6 @@ fi
 
 echo
 echo "Installer created: $RUN_FILE"
-if [[ $# -gt 0 && -n "$1" ]]; then
-    echo "Version: 1.0.$1"
+if [[ -n "$VERSION" ]]; then
+    echo "Version: $VERSION"
 fi
