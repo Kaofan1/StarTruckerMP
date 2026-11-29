@@ -1227,11 +1227,14 @@ internal sealed class MainWindow : Window
 
             _pendingUpdate = update;
             _updateButton.Tag = update.PageUrl;
-            _updateButton.Content = Strings.UpdateAvailable(update.Name);
+            // The releases all carry the single name StarTruckerMP, so the version from the tag is
+            // what tells the player which build the card is offering.
+            var version = update.Version.ToString(3);
+            _updateButton.Content = Strings.UpdateAvailable(version);
             _updateButton.IsVisible = true;
             _updateButton.IsEnabled = !_busy;
 
-            _updateTitleText.Text = update.Name;
+            _updateTitleText.Text = $"{update.Name} · {version}";
             _updateNotesText.Text = FormatNotes(update.Notes);
 
             if (_updateCard is not null)

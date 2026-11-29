@@ -116,7 +116,9 @@ w karcie STATUS MODA).
 Launcher tylko uruchamia grę: **GRAJ** startuje Star Trucker przez Steam tak jak dotychczas. Serwer
 wybiera się w grze, w panelu **Multiplayer** (pozycja w menu głównym albo F9 w sesji), który pokazuje
 publiczny katalog i przyjmuje też adres wpisany ręcznie. Wybór serwera otwiera tam listę zapisów,
-a wczytany zapis łączy się z tym serwerem; overlay i panel F2 pojawiają się w sektorze.
+a wczytany zapis łączy się z tym serwerem; overlay i panel F2 pojawiają się w sektorze. W zapisie
+wczytanym bez Multiplayera F2 nic nie robi, a zerwane połączenie chowa panel, więc w singleplayerze nigdy
+nie widać planszy multiplayer.
 
 Adres wybrany w grze jest zapisywany w `BepInEx\config\StarTruckerMP.Client.cfg` i launcher go nie
 zmienia, więc kolejne **GRAJ** pamięta ostatni serwer. Host i port katalogu, z którego korzysta panel,

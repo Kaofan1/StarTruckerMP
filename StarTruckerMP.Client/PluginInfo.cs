@@ -4,6 +4,6 @@ namespace StarTruckerMP.Client
     {
         public const string PLUGIN_GUID = "StarTruckerMP.Client";
         public const string PLUGIN_NAME = "StarTruckerMP";
-        public const string PLUGIN_VERSION = "1.1.5";
+        public const string PLUGIN_VERSION = "1.1.6";
     }
 }

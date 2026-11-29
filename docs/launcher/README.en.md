@@ -118,7 +118,8 @@ The launcher starts the game and nothing else: **PLAY** boots Star Trucker throu
 before. Servers are picked inside the game, in the **Multiplayer** panel (the main menu entry, or F9 in a
 session), which lists the public directory and accepts a direct address. Picking a server there opens
 the save list, and the loaded save connects to that server; the overlay and the F2 panel appear in the
-sector.
+sector. F2 does nothing in a save that was loaded without multiplayer, and a dropped connection hides the
+panel, so a singleplayer session never shows the multiplayer board.
 
 The address chosen in the game is stored in `BepInEx\config\StarTruckerMP.Client.cfg`, and the launcher
 leaves it alone, so the next PLAY keeps the last server. The directory host and port used by the panel

@@ -37,7 +37,13 @@ public class GameEventsComponent : MonoBehaviour
         };
 
         Network.OnConnected += netId => Connected();
-        Network.OnDisconnected += () => HudPanel.PushState();
+        Network.OnDisconnected += () =>
+        {
+            // A dropped session takes the panel with it, so a save that is now played alone
+            // does not keep a stale multiplayer board on screen.
+            HudPanel.Hide();
+            HudPanel.PushState();
+        };
     }
 
     private bool _loaded;
@@ -307,8 +313,19 @@ public class GameEventsComponent : MonoBehaviour
             {
                 if (Input.GetKeyDown(KeyCode.F2))
                 {
-                    App.Log.LogInfo("[Hud] F2 => toggle panel");
-                    HudPanel.Toggle();
+                    // The panel is a multiplayer status board. A save loaded outside the
+                    // Multiplayer flow has no session, so F2 does nothing there instead of
+                    // covering the game with a panel that only says "disconnected".
+                    if (Network.IsConnected)
+                    {
+                        App.Log.LogInfo("[Hud] F2 => toggle panel");
+                        HudPanel.Toggle();
+                    }
+                    else
+                    {
+                        App.Log.LogInfo("[Hud] F2 ignored: no multiplayer session.");
+                        HudPanel.Hide();
+                    }
                 }
 
                 if (HudPanel.IsVisible)

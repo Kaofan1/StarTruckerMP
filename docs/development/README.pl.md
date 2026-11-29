@@ -90,7 +90,8 @@ serwera.
 
 Lista serwerów i HUD to dwa osobne procesy overlaya, każdy z własną rurą IPC i własnym oknem: przycisk
 `Multiplayer` otwiera listę serwerów w jednym, a `F2` włącza w drugim mały panel z nazwą serwera, stanem
-połączenia, liczbą graczy online i identyfikatorem sieciowym tego gracza. Obie strony są serwowane przez
+połączenia, liczbą graczy online i identyfikatorem sieciowym tego gracza. Panel istnieje tylko w sesji:
+w zapisie wczytanym bez Multiplayera F2 jest ignorowane, a zerwane połączenie chowa panel. Obie strony są serwowane przez
 plugin i niezależnie od siebie pozostają click-through albo interaktywne, więc otwarcie jednej nigdy nie
 podmienia strony drugiej. Nazwa i limit miejsc pochodzą z publicznego endpointu `/status/summary` serwera,
 a sam licznik z protokołu, który raportuje każdego podłączonego gracza, więc podczas sesji nigdy go nie brakuje.
@@ -136,7 +137,8 @@ pobiera `StarTruckerMP-server-win-x64.zip` z najnowszego wydania i porównuje ta
 `-p:Version=<wersja>`, żeby wersja pliku zgadzała się z tagiem.
 
 Tag niesie wersję: `alpha-v1.1.0` to wydanie ze stemplem `1.1.0`, a checker aktualizacji porównuje
-je bezpośrednio. Numer poprawki kończy się na 100: po `1.0.100` następna wersja to `1.1.0`, a nie
+je bezpośrednio. Każde wydanie ma tytuł `StarTruckerMP`, więc lista wydań czyta się jak jeden produkt,
+a wersję niesie wyłącznie tag. Numer poprawki kończy się na 100: po `1.0.100` następna wersja to `1.1.0`, a nie
 `1.0.101`. Skrypty budujące przyjmują pełną wersję oraz sam numer builda, który nadal oznacza
 `1.0.<numer>`, więc stare polecenia działają bez zmian.
 

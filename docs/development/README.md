@@ -96,7 +96,9 @@ server port.
 
 The server list and the HUD are two separate overlay processes, each with its own IPC pipe and window:
 the `Multiplayer` button opens the server list in one, and `F2` toggles the small panel in the other with
-the server name, the connection state, the online player count and this player's network id. Both pages
+the server name, the connection state, the online player count and this player's network id. The panel is a
+session board only: F2 is ignored in a save loaded without multiplayer, and a dropped connection hides it.
+Both pages
 are served by the plugin and keep their click-through or interactive behaviour independently, so opening
 one never replaces the page of the other. The name and the capacity come from the public
 `/status/summary` endpoint of the server; the count itself comes from the protocol, which reports every
@@ -142,7 +144,8 @@ downloads `StarTruckerMP-server-win-x64.zip` from the newest release and compare
 `-p:Version=<version>` so the file version matches the tag.
 
 The tag carries the version: `alpha-v1.1.0` is the release stamped `1.1.0`, and the update checker
-compares those two directly. A patch number stops at 100: after `1.0.100` the next version is `1.1.0`,
+compares those two directly. Every release is titled `StarTruckerMP`, so the release list reads as one
+product and the tag is the only place that carries the version. A patch number stops at 100: after `1.0.100` the next version is `1.1.0`,
 not `1.0.101`. The build scripts accept a full version as well as a plain build number, which still
 means `1.0.<number>`, so old commands keep working.
 
