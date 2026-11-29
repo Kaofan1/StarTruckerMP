@@ -92,6 +92,8 @@ internal static class Strings
 
     public static string CardGame => T("GAME INSTALLATION", "INSTALACJA GRY");
 
+    public static string CardPlay => T("LAUNCH", "URUCHAMIANIE");
+
     public static string CardLaunch => T("LAUNCH OPTIONS", "OPCJE URUCHAMIANIA");
 
     public static string CardModStatus => T("MOD STATUS", "STATUS MODA");

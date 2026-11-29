@@ -541,6 +541,7 @@ internal sealed class MainWindow : Window
             Children =
             {
                 BuildUpdateCard(),
+                BuildPlayCard(),
                 BuildModCard(),
                 BuildLoaderCard(),
                 BuildPluginsCard(),
@@ -647,8 +648,6 @@ internal sealed class MainWindow : Window
         return LauncherTheme.Card(
             Strings.CardLaunch,
             null,
-            _playButton,
-            LauncherTheme.Caption(Strings.PlayCaption),
             _steamCheck,
             _sslCheck,
             _closeCheck,
@@ -686,6 +685,19 @@ internal sealed class MainWindow : Window
         card.IsVisible = false;
         _updateCard = card;
         return card;
+    }
+
+    /// <summary>
+    /// The one button a player needs: it starts the game, so it sits on its own above the mod cards
+    /// instead of being buried among the launch options.
+    /// </summary>
+    private Control BuildPlayCard()
+    {
+        return LauncherTheme.Card(
+            Strings.CardPlay,
+            null,
+            _playButton,
+            LauncherTheme.Caption(Strings.PlayCaption));
     }
 
     private Control BuildModCard()
