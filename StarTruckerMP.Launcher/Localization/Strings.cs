@@ -698,4 +698,119 @@ internal static class Strings
 
     public static string ClientInstalledFrom(string url) =>
         T($"Client plugin installed from {url}", $"Plugin klienta zainstalowany z {url}");
+
+    // ----- dashboard shell -----
+
+    public static string NavHome => T("Dashboard", "Pulpit");
+
+    public static string NavGame => T("Game", "Gra");
+
+    public static string NavServer => T("Server", "Serwer");
+
+    public static string NavMods => T("Mods", "Mody");
+
+    public static string NavSettings => T("Settings", "Ustawienia");
+
+    public static string NavQuit => T("Close the launcher", "Zamknij launcher");
+
+    public static string PageGameNote => T(
+        "Install the client and the loader, then see what the game folder holds.",
+        "Zainstaluj klienta i loader, a potem zobacz, co jest w folderze gry.");
+
+    public static string PageServerNote => T(
+        "Host a session on this PC or run the Windows service.",
+        "Hostuj sesję na tym komputerze albo uruchom usługę Windows.");
+
+    public static string PageModsNote => T(
+        "Every plugin the loader reads when the game starts.",
+        "Wszystkie pluginy, które loader wczyta przy starcie gry.");
+
+    public static string PageSettingsNote => T(
+        "Launch options, microphone and the launcher log.",
+        "Opcje uruchamiania, mikrofon i log launchera.");
+
+    public static string HeroKicker => T("STAR TRUCKER MULTIPLAYER", "STAR TRUCKER MULTIPLAYER");
+
+    public static string HeroSettings => T("Options", "Opcje");
+
+    public static string HeroServerOffline => T(
+        "SERVER OFFLINE · STEAM EDITION", "SERWER OFFLINE · WERSJA STEAM");
+
+    public static string HeroServerOnline(int processId) => T(
+        $"SERVER ONLINE · PID {processId}", $"SERWER ONLINE · PID {processId}");
+
+    public static string OverviewTitle => T("OVERVIEW", "PRZEGLĄD");
+
+    public static string TileServerTitle => T("Server signal", "Sygnał serwera");
+
+    public static string TileServerBadge => T("PORT 7777", "PORT 7777");
+
+    public static string TileServerCaption => T(
+        "local host on this PC", "host lokalny na tym komputerze");
+
+    public static string TileClientTitle => T("Multiplayer client", "Klient multiplayera");
+
+    public static string TileClientCaption => T(
+        "StarTruckerMP in BepInEx", "StarTruckerMP w BepInEx");
+
+    public static string TileLoaderTitle => T("BepInEx loader", "Loader BepInEx");
+
+    public static string TileLoaderBadge => T("BEPINEX 6", "BEPINEX 6");
+
+    public static string TileLoaderCaption => T(
+        "loaded when the game starts", "wczytywany przy starcie gry");
+
+    public static string StateOnline => T("ONLINE", "ONLINE");
+
+    public static string StateOffline => T("OFFLINE", "OFFLINE");
+
+    public static string StateUnknown => T("UNKNOWN", "NIEZNANY");
+
+    public static string StateReady => T("READY", "GOTOWY");
+
+    public static string StateMissing => T("MISSING", "BRAK");
+
+    public static string StatePartial => T("PARTIAL", "CZĘŚCIOWO");
+
+    // ----- startup screen -----
+
+    public static string BootChipGame => T("Game", "Gra");
+
+    public static string BootChipMod => T("Mod", "Mod");
+
+    public static string BootChipLoader => T("Loader", "Loader");
+
+    public static string BootChipServer => T("Server", "Serwer");
+
+    public static string BootChipUpdate => T("Update", "Aktualizacja");
+
+    public static string BootCheckingGame => T(
+        "Checking the game install…", "Sprawdzam instalację gry…");
+
+    public static string BootReadingMods => T(
+        "Reading the mod and the loader…", "Odczytuję moda i loader…");
+
+    public static string BootCheckingUpdates => T(
+        "Checking GitHub for a newer launcher…", "Sprawdzam na GitHubie nowszy launcher…");
+
+    public static string BootServerState => T(
+        "Reading the server state…", "Odczytuję stan serwera…");
+
+    public static string BootReady => T("StarTruckerMP is ready!", "StarTruckerMP jest gotowy!");
+
+    public static string BootConsole => T("Internal console", "Konsola wewnętrzna");
+
+    public static string BootFooter => T(
+        "Active protection: your local saves and Steam Cloud are never modified.",
+        "Ochrona aktywna: lokalne zapisy i Steam Cloud nie są modyfikowane.");
+
+    public static string QuickActionsTitle => T("QUICK ACTIONS", "SZYBKIE AKCJE");
+
+    public static string QuickGameCaption => T("the Star Trucker folder", "folder Star Trucker");
+
+    public static string QuickConfigCaption => T("StarTruckerMP settings file", "plik ustawień StarTruckerMP");
+
+    public static string QuickPluginsCaption => T("everything BepInEx loads", "wszystko, co wczytuje BepInEx");
+
+    public static string FooterGame => T("GAME FOLDER", "FOLDER GRY");
 }

@@ -18,7 +18,7 @@ using StarTruckerMP.Launcher.Services;
 
 namespace StarTruckerMP.Launcher.UI;
 
-internal sealed class MainWindow : Window
+internal sealed partial class MainWindow : Window
 {
     private readonly LauncherLogger _log = new();
     private readonly SettingsStore _store = new();
@@ -92,7 +92,7 @@ internal sealed class MainWindow : Window
 
     private readonly Button _updateButton = LauncherTheme.MakeButton(
         "Update available",
-        ActionVariant.Ghost,
+        ActionVariant.Accent,
         stretch: false);
 
     private readonly TextBlock _updateTitleText = new()
@@ -312,13 +312,20 @@ internal sealed class MainWindow : Window
         _installer = new ModInstaller(_log);
 
         Title = "Star Trucker Multiplayer";
-        Width = 1120;
-        Height = 1000;
-        MinWidth = 940;
-        MinHeight = 760;
+        Width = 1180;
+        Height = 900;
+        MinWidth = 1020;
+        MinHeight = 720;
         RestoreSavedSize();
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = LauncherTheme.SpaceBrush;
+
+        // The launcher paints its own title bar, so the system chrome is dropped and the
+        // dashboard owns the header, the rail and the window buttons.
+        SystemDecorations = SystemDecorations.Full;
+        ExtendClientAreaToDecorationsHint = true;
+        ExtendClientAreaChromeHints = Avalonia.Platform.ExtendClientAreaChromeHints.NoChrome;
+        ExtendClientAreaTitleBarHeightHint = -1;
 
         _steamCheck.IsChecked = _settings.LaunchThroughSteam;
         _sslCheck.IsChecked = _settings.IgnoreSslValidation;
@@ -367,13 +374,7 @@ internal sealed class MainWindow : Window
         {
             RestoreSavedPosition();
             FitToWorkingArea();
-            DetectGame();
-            _ = CheckForUpdatesAsync();
-            _ = UpdateLocalServerAsync();
-            _updateTimer.Start();
-            RefreshLocalServerState();
-            RefreshDedicatedServerState();
-            _serverTimer.Start();
+            _ = BootAsync();
         };
         Closing += (_, _) =>
         {
@@ -391,431 +392,6 @@ internal sealed class MainWindow : Window
         Foreground = LauncherTheme.MutedBrush,
         VerticalAlignment = VerticalAlignment.Center
     };
-
-    private Control BuildLayout()
-    {
-        var header = BuildHeader();
-        var body = BuildBody();
-
-        var shell = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
-        shell.Children.Add(header);
-        shell.Children.Add(body);
-        Grid.SetRow(body, 1);
-
-        // The starfield is the window backdrop; every panel above it paints its
-        // own surface, so no extra blending is needed between them.
-        var root = new Grid();
-        root.Children.Add(new StarfieldPanel());
-        root.Children.Add(shell);
-
-        return root;
-    }
-
-    private Control BuildHeader()
-    {
-        var mark = new Border
-        {
-            Width = 46,
-            Height = 46,
-            CornerRadius = new CornerRadius(10),
-            Background = LauncherTheme.FieldBrush,
-            BorderBrush = LauncherTheme.AmberBrush,
-            BorderThickness = new Thickness(1),
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = LogoMark.Create(34)
-        };
-
-        var brand = new StackPanel
-        {
-            Spacing = 1,
-            VerticalAlignment = VerticalAlignment.Center,
-            Children =
-            {
-                new TextBlock
-                {
-                    Text = "STAR TRUCKER MULTIPLAYER",
-                    FontFamily = LauncherTheme.DisplayFont,
-                    FontSize = 10.5,
-                    FontWeight = FontWeight.SemiBold,
-                    Foreground = LauncherTheme.AmberBrush
-                },
-                new TextBlock
-                {
-                    Text = "Star Trucker Multiplayer",
-                    FontFamily = LauncherTheme.DisplayFont,
-                    FontSize = 23,
-                    FontWeight = FontWeight.Bold,
-                    Foreground = LauncherTheme.TextBrush
-                },
-                new TextBlock
-                {
-                    Text = Strings.Subtitle,
-                    FontSize = 11.5,
-                    Foreground = LauncherTheme.MutedBrush
-                }
-            }
-        };
-
-        var brandRow = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 14,
-            Children = { mark, brand }
-        };
-
-        var statusDot = new Border
-        {
-            Width = 7,
-            Height = 7,
-            CornerRadius = new CornerRadius(4),
-            Background = LauncherTheme.TealBrush,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
-        _statusDot = statusDot;
-
-        var pill = new Border
-        {
-            Background = LauncherTheme.FieldBrush,
-            BorderBrush = LauncherTheme.EdgeBrush,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(10, 5),
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Child = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 7,
-                Children = { statusDot, _statusText }
-            }
-        };
-
-        var statusColumn = new StackPanel
-        {
-            Spacing = 8,
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Children = { _languageButton, pill, _versionText, _updateButton }
-        };
-
-        var layout = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        layout.Children.Add(brandRow);
-        layout.Children.Add(statusColumn);
-        Grid.SetColumn(statusColumn, 1);
-
-        return new Border
-        {
-            Background = LauncherTheme.HeaderBrush,
-            BorderBrush = LauncherTheme.EdgeBrush,
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            Padding = new Thickness(24, 16),
-            Child = layout
-        };
-    }
-
-    private Control BuildBody()
-    {
-        var left = new StackPanel
-        {
-            Spacing = 12,
-            Children =
-            {
-                BuildInstallCard(),
-                BuildLocalServerCard(),
-                BuildDedicatedServerCard(),
-                BuildLaunchCard()
-            }
-        };
-
-        var leftScroll = new ScrollViewer
-        {
-            Content = left,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
-        };
-
-        var right = new StackPanel
-        {
-            Spacing = 12,
-            Margin = new Thickness(12, 0, 0, 0),
-            Children =
-            {
-                BuildUpdateCard(),
-                BuildPlayCard(),
-                BuildModCard(),
-                BuildLoaderCard(),
-                BuildPluginsCard(),
-                BuildShortcutsCard()
-            }
-        };
-
-        var rightScroll = new ScrollViewer
-        {
-            Content = right,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
-        };
-
-        var split = new Grid { ColumnDefinitions = new ColumnDefinitions("*,340") };
-        split.Children.Add(leftScroll);
-        split.Children.Add(rightScroll);
-        Grid.SetColumn(rightScroll, 1);
-
-        var log = BuildLogCard();
-        log.Margin = new Thickness(0, 14, 0, 0);
-
-        var body = new Grid
-        {
-            RowDefinitions = new RowDefinitions("*,Auto"),
-            Margin = new Thickness(20, 18)
-        };
-
-        body.Children.Add(split);
-        body.Children.Add(log);
-        Grid.SetRow(log, 1);
-
-        return body;
-    }
-
-    private Control BuildInstallCard()
-    {
-        var actions = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
-            Children = { _detectButton, _browseButton }
-        };
-
-        // Path and buttons share one row so the card stays short enough to fit the window.
-        actions.VerticalAlignment = VerticalAlignment.Center;
-        actions.Margin = new Thickness(12, 0, 0, 0);
-
-        var pathRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        pathRow.Children.Add(_gamePathText);
-        pathRow.Children.Add(actions);
-        Grid.SetColumn(actions, 1);
-
-        return LauncherTheme.Card(
-            Strings.CardGame,
-            "Steam · appid 2380050",
-            pathRow,
-            LauncherTheme.Caption(Strings.GameCaption));
-    }
-
-    /// <summary>
-    /// Hosting is a separate concern from joining: the card only starts or stops the server
-    /// on this PC and never touches the client or the game folder.
-    /// </summary>
-    private Control BuildLocalServerCard()
-    {
-        return LauncherTheme.Card(
-            Strings.CardLocalServer,
-            Strings.LocalServerNote,
-            _localServerStatusText,
-            _localServerPathText,
-            _serverPageButton,
-            _serverToggleButton,
-            _serverConfigButton,
-            LauncherTheme.Caption(Strings.LocalServerCaption));
-    }
-
-    /// <summary>
-    /// The server from StarTruckerMP-Server-Setup.exe lives in Program Files and runs as a
-    /// Windows service, so it gets its own card instead of sharing the local server card.
-    /// </summary>
-    private Control BuildDedicatedServerCard()
-    {
-        return LauncherTheme.Card(
-            Strings.CardDedicatedServer,
-            Strings.DedicatedServerNote,
-            _dedicatedStatusText,
-            _dedicatedPathText,
-            _dedicatedPageButton,
-            _dedicatedToggleButton,
-            _dedicatedConfigButton,
-            _dedicatedCaptionText);
-    }
-
-    private Control BuildLaunchCard()
-    {
-        var microphoneRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        microphoneRow.Children.Add(_microphoneCombo);
-
-        _refreshMicrophoneButton.Margin = new Thickness(8, 0, 0, 0);
-        microphoneRow.Children.Add(_refreshMicrophoneButton);
-        Grid.SetColumn(_refreshMicrophoneButton, 1);
-
-        return LauncherTheme.Card(
-            Strings.CardLaunch,
-            null,
-            _steamCheck,
-            _sslCheck,
-            _closeCheck,
-            LauncherTheme.Field(Strings.FieldMicrophone, microphoneRow));
-    }
-
-    /// <summary>
-    /// Release notes for the pending update. The card stays hidden until a newer build
-    /// is found, so the column keeps its normal height when the launcher is current.
-    /// </summary>
-    private Control BuildUpdateCard()
-    {
-        var notes = new ScrollViewer
-        {
-            Content = _updateNotesText,
-            MaxHeight = 132,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
-        };
-
-        var actions = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        actions.Children.Add(_updateNowButton);
-        _releasePageButton.Margin = new Thickness(8, 0, 0, 0);
-        actions.Children.Add(_releasePageButton);
-        Grid.SetColumn(_releasePageButton, 1);
-
-        var card = LauncherTheme.Card(
-            Strings.CardUpdate,
-            null,
-            _updateTitleText,
-            notes,
-            actions,
-            LauncherTheme.Caption(Strings.UpdateNotesCaption));
-
-        card.IsVisible = false;
-        _updateCard = card;
-        return card;
-    }
-
-    /// <summary>
-    /// The one button a player needs: it starts the game, so it sits on its own above the mod cards
-    /// instead of being buried among the launch options.
-    /// </summary>
-    private Control BuildPlayCard()
-    {
-        return LauncherTheme.Card(
-            Strings.CardPlay,
-            null,
-            _playButton,
-            LauncherTheme.Caption(Strings.PlayCaption));
-    }
-
-    private Control BuildModCard()
-    {
-        return LauncherTheme.Card(
-            Strings.CardModStatus,
-            Strings.ModNote,
-            _modStatusText,
-            ActionButtons(_installButton, _repairButton, _uninstallButton));
-    }
-
-    /// <summary>
-    /// Loader-only card: the client package is published by a separate CI job, so a missing client
-    /// must never stop the player from installing the BepInEx that the game needs anyway.
-    /// </summary>
-    private Control BuildLoaderCard()
-    {
-        return LauncherTheme.Card(
-            Strings.CardLoader,
-            Strings.LoaderNote,
-            _loaderStatusText,
-            ActionButtons(_installLoaderButton, _repairLoaderButton, _uninstallLoaderButton),
-            LauncherTheme.Caption(Strings.LoaderCaption));
-    }
-
-    /// <summary>
-    /// Everything that is not our own client: the plugins other mods drop into
-    /// BepInEx\plugins, listed so the player can see what the loader will read.
-    /// </summary>
-    private Control BuildPluginsCard()
-    {
-        var list = new ScrollViewer
-        {
-            Content = _pluginList,
-            MaxHeight = 150,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
-        };
-
-        var pluginActions = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
-        _togglePluginButton.Margin = new Thickness(0, 0, 8, 0);
-        pluginActions.Children.Add(_togglePluginButton);
-        pluginActions.Children.Add(_removePluginButton);
-        Grid.SetColumn(_removePluginButton, 1);
-
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        _openPluginsButton.Margin = new Thickness(0, 0, 8, 0);
-        row.Children.Add(_openPluginsButton);
-        row.Children.Add(_refreshPluginsButton);
-        Grid.SetColumn(_refreshPluginsButton, 1);
-
-        return LauncherTheme.Card(
-            Strings.CardPlugins,
-            Strings.PluginsNote,
-            _pluginsStatusText,
-            list,
-            _addPluginButton,
-            pluginActions,
-            row,
-            LauncherTheme.Caption(Strings.PluginsCaption));
-    }
-
-    /// <summary>
-    /// Install and repair share the first row, uninstall spans the full width below them. Three
-    /// equal columns made the labels too narrow, and a half-width uninstall looked off-centre.
-    /// </summary>
-    private static Control ActionButtons(Button install, Button repair, Button uninstall)
-    {
-        var grid = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("*,*"),
-            RowDefinitions = new RowDefinitions("Auto,Auto"),
-            RowSpacing = 8
-        };
-
-        install.Margin = new Thickness(0);
-        repair.Margin = new Thickness(8, 0, 0, 0);
-        uninstall.Margin = new Thickness(0);
-
-        grid.Children.Add(install);
-        grid.Children.Add(repair);
-        grid.Children.Add(uninstall);
-
-        Grid.SetColumn(install, 0);
-        Grid.SetColumn(repair, 1);
-        Grid.SetColumn(uninstall, 0);
-        Grid.SetColumnSpan(uninstall, 2);
-        Grid.SetRow(uninstall, 1);
-
-        return grid;
-    }
-
-    private Control BuildShortcutsCard()
-    {
-        // Two equal buttons on one row keep the column rhythm tight; stacked full-width bars
-        // left a large gap under the heading and made the card the tallest in the column.
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
-        row.Children.Add(_openGameFolderButton);
-
-        _openConfigButton.Margin = new Thickness(8, 0, 0, 0);
-        row.Children.Add(_openConfigButton);
-        Grid.SetColumn(_openConfigButton, 1);
-
-        return LauncherTheme.Card(
-            Strings.CardShortcuts,
-            null,
-            row,
-            LauncherTheme.Caption(Strings.ShortcutsCaption));
-    }
-
-    private Control BuildLogCard()
-    {
-        return LauncherTheme.Card(
-            Strings.CardLog,
-            null,
-            _logBox,
-            LauncherTheme.Caption(LauncherLogger.LogPath, 10.5));
-    }
 
     private void WireEvents()
     {
@@ -1229,7 +805,7 @@ internal sealed class MainWindow : Window
             _updateButton.Tag = update.PageUrl;
             // The release name already ends with the published version (StarTruckerMP 1.1.8), so
             // the card and the banner show it as it is on GitHub.
-            _updateButton.Content = Strings.UpdateAvailable(update.Name);
+            SetButtonText(_updateButton, Strings.UpdateAvailable(update.Name));
             _updateButton.IsVisible = true;
             _updateButton.IsEnabled = !_busy;
 
@@ -1400,6 +976,8 @@ internal sealed class MainWindow : Window
                 SetButtonText(_serverToggleButton, Strings.StartLocalServer);
                 break;
         }
+
+        RefreshOverview();
     }
 
     /// <summary>
@@ -1962,6 +1540,7 @@ internal sealed class MainWindow : Window
         _openConfigButton.IsEnabled = _install is not null;
 
         RefreshPlugins();
+        RefreshOverview();
     }
 
     /// <summary>Rebuilds the plugin list from disk; called after every install and when the path changes.</summary>
@@ -2286,6 +1865,7 @@ internal sealed class MainWindow : Window
             var snapshot = _log.Snapshot();
             _logBox.Text = string.Join(Environment.NewLine, snapshot.Skip(Math.Max(0, snapshot.Count - 300)));
             _logBox.CaretIndex = _logBox.Text?.Length ?? 0;
+            _boot?.AddLine(line);
         });
     }
 
