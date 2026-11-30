@@ -144,7 +144,7 @@ internal sealed class BootOverlay : Grid
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(12, 9),
-            MinHeight = 116,
+            MinHeight = 94,
             Child = _consoleText
         };
 
@@ -196,6 +196,8 @@ internal sealed class BootOverlay : Grid
         };
 
         Children.Add(card);
+
+        AddLine(Strings.BootWelcome);
     }
 
     /// <summary>Marks one startup step done and moves the bar.</summary>

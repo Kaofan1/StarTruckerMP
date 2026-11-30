@@ -1,12 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Animation;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using StarTruckerMP.Launcher.Localization;
 using StarTruckerMP.Launcher.Services;
 
@@ -37,7 +41,10 @@ internal sealed partial class MainWindow
     private readonly List<NavEntry> _nav = new();
     private readonly List<Control> _pages = new();
 
+    private readonly StackPanel _activityList = new() { Spacing = 3 };
+
     private BootOverlay? _boot;
+    private bool _pageShown;
     private OverviewTile? _serverTile;
     private OverviewTile? _clientTile;
     private OverviewTile? _loaderTile;
@@ -90,6 +97,7 @@ internal sealed partial class MainWindow
 
         var root = new Grid();
         root.Children.Add(new StarfieldPanel());
+        root.Children.Add(new WorkspaceArt());
         root.Children.Add(shell);
 
         _boot = new BootOverlay(LauncherVersion);
@@ -196,7 +204,7 @@ internal sealed partial class MainWindow
                     VerticalAlignment = VerticalAlignment.Center
                 },
                 WindowButton(IconKind.Minimize, () => WindowState = WindowState.Minimized),
-                WindowButton(IconKind.Maximize, ToggleMaximize),
+                MaximizeButton(),
                 WindowButton(IconKind.Close, Close, danger: true)
             }
         };
@@ -221,6 +229,11 @@ internal sealed partial class MainWindow
         bar.PointerPressed += (_, e) =>
         {
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                return;
+
+            // The window buttons and the language menu live in this bar: dragging must not
+            // swallow their clicks.
+            if (e.Source is Visual source && source.FindAncestorOfType<Button>() is not null)
                 return;
 
             if (e.ClickCount == 2)
@@ -283,6 +296,26 @@ internal sealed partial class MainWindow
 
     private void ToggleMaximize() =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    /// <summary>Maximize toggles, and the glyph follows the window state like a native button.</summary>
+    private Control MaximizeButton()
+    {
+        var button = WindowButton(IconKind.Maximize, ToggleMaximize);
+
+        if (button is Button { Content: Border surface })
+        {
+            PropertyChanged += (_, args) =>
+            {
+                if (args.Property != WindowStateProperty)
+                    return;
+
+                var glyph = WindowState == WindowState.Maximized ? IconKind.Restore : IconKind.Maximize;
+                surface.Child = new Grid { Children = { LauncherIcons.Create(glyph, 13, LauncherTheme.MutedBrush) } };
+            };
+        }
+
+        return button;
+    }
 
     private Control WindowButton(IconKind icon, Action onClick, bool danger = false)
     {
@@ -500,6 +533,15 @@ internal sealed partial class MainWindow
                  })
         {
             page.IsVisible = _pages.Count == 0;
+            page.Transitions = new Transitions
+            {
+                new DoubleTransition
+                {
+                    Property = OpacityProperty,
+                    Duration = TimeSpan.FromMilliseconds(170)
+                }
+            };
+
             _pages.Add(page);
             host.Children.Add(page);
         }
@@ -513,6 +555,16 @@ internal sealed partial class MainWindow
 
         for (var i = 0; i < _pages.Count; i++)
             _pages[i].IsVisible = i == index;
+
+        // A short fade keeps the switch from snapping; the first page needs none.
+        if (_pageShown)
+        {
+            var target = _pages[index];
+            target.Opacity = 0;
+            Dispatcher.UIThread.Post(() => target.Opacity = 1, DispatcherPriority.Render);
+        }
+
+        _pageShown = true;
 
         foreach (var entry in _nav)
         {
@@ -559,13 +611,17 @@ internal sealed partial class MainWindow
         Grid.SetColumn(_loaderTile, 2);
 
         var overview = SectionHeader(Strings.OverviewTitle, $"v{LauncherVersion}");
-        overview.Margin = new Thickness(2, 18, 2, 10);
+        overview.Margin = new Thickness(2, 12, 2, 8);
 
         var shortcuts = SectionHeader(Strings.QuickActionsTitle, null);
-        shortcuts.Margin = new Thickness(2, 22, 2, 10);
+        shortcuts.Margin = new Thickness(2, 16, 2, 8);
 
         _updateCard = BuildUpdateCard();
         _updateCard.Margin = new Thickness(0, 14, 0, 0);
+
+        var activity = BuildActivityCard();
+        activity.Margin = new Thickness(0, 12, 0, 0);
+        RefreshActivity();
 
         var stack = new StackPanel
         {
@@ -576,6 +632,7 @@ internal sealed partial class MainWindow
                 tiles,
                 shortcuts,
                 BuildQuickActions(),
+                activity,
                 _updateCard
             }
         };
@@ -701,13 +758,56 @@ internal sealed partial class MainWindow
 
         return new Border
         {
-            Height = 300,
+            Height = 272,
             CornerRadius = new CornerRadius(18),
             BorderBrush = new SolidColorBrush(Color.Parse("#2EF2A33C")),
             BorderThickness = new Thickness(1),
             ClipToBounds = true,
             Child = new Grid { Children = { new HeroPanel(), layer } }
         };
+    }
+
+    /// <summary>Last launcher events, so the dashboard shows that something is happening.</summary>
+    private Control BuildActivityCard()
+    {
+        return LauncherTheme.Card(
+            Strings.ActivityTitle,
+            Strings.ActivityNote,
+            _activityList);
+    }
+
+    /// <summary>Mirrors the tail of the launcher log into the dashboard card.</summary>
+    private void RefreshActivity()
+    {
+        var lines = _log.Snapshot();
+        var recent = lines.Skip(Math.Max(0, lines.Count - 4)).ToList();
+
+        _activityList.Children.Clear();
+
+        if (recent.Count == 0)
+        {
+            _activityList.Children.Add(new TextBlock
+            {
+                Text = Strings.ActivityEmpty,
+                FontSize = 11,
+                Foreground = LauncherTheme.MutedBrush
+            });
+
+            return;
+        }
+
+        foreach (var line in recent)
+        {
+            _activityList.Children.Add(new TextBlock
+            {
+                Text = line,
+                FontFamily = LauncherTheme.MonoFont,
+                FontSize = 10.5,
+                Foreground = LauncherTheme.LogBrush,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                TextWrapping = TextWrapping.NoWrap
+            });
+        }
     }
 
     /// <summary>Three one-click shortcuts under the overview, so the folder actions are not buried.</summary>
@@ -855,7 +955,14 @@ internal sealed partial class MainWindow
 
     private Control BuildModsPage()
     {
-        return PageLayout(Strings.NavMods, Strings.PageModsNote, BuildPluginsCard());
+        // A single card stretched across the whole window turned the plugin actions into
+        // metre-wide bars, so the card keeps a readable width and sits on the left.
+        var card = BuildPluginsCard();
+        card.Width = 820;
+        card.MaxWidth = 820;
+        card.HorizontalAlignment = HorizontalAlignment.Left;
+
+        return PageLayout(Strings.NavMods, Strings.PageModsNote, card);
     }
 
     private Control BuildSettingsPage()
@@ -957,6 +1064,13 @@ internal sealed partial class MainWindow
             Margin = new Thickness(12, 0, 0, 0),
             Children = { _detectButton, _browseButton }
         };
+
+        // One line with an ellipsis reads better than a path wrapped mid-folder; the full
+        // path stays available as a tooltip and in the status bar.
+        _gamePathText.TextWrapping = TextWrapping.NoWrap;
+        _gamePathText.TextTrimming = TextTrimming.CharacterEllipsis;
+        _gamePathText.VerticalAlignment = VerticalAlignment.Center;
+        _gamePathText.Margin = new Thickness(0, 0, 12, 0);
 
         var pathRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         pathRow.Children.Add(_gamePathText);
@@ -1193,7 +1307,12 @@ internal sealed partial class MainWindow
             RefreshDedicatedServerState();
 
             _boot?.Step(2, Strings.BootCheckingUpdates, 56);
-            await CheckForUpdatesAsync(logUpToDate: false);
+
+            // A missing network must not hold the splash screen: the check keeps running in
+            // the background and its result still reaches the update card.
+            await Task.WhenAny(
+                CheckForUpdatesAsync(logUpToDate: false),
+                Task.Delay(TimeSpan.FromSeconds(6)));
 
             _boot?.Step(3, Strings.BootServerState, 82);
             await Task.Delay(140);
@@ -1215,6 +1334,7 @@ internal sealed partial class MainWindow
         _updateTimer.Start();
         _serverTimer.Start();
         RefreshOverview();
+        RefreshActivity();
 
         _ = UpdateLocalServerAsync();
     }
@@ -1230,6 +1350,7 @@ internal sealed partial class MainWindow
             : dedicatedRunning ? _dedicatedServer?.ProcessId ?? 0 : 0;
 
         _footerPathText.Text = _install?.Path ?? Strings.GameNotFoundHint;
+        ToolTip.SetTip(_gamePathText, _install?.Path ?? Strings.GameNotFoundHint);
         _footerPathText.Foreground = _install is null ? LauncherTheme.AmberBrush : LauncherTheme.MutedBrush;
 
         _heroStatusText.Text = online ? Strings.HeroServerOnline(processId) : Strings.HeroServerOffline;

@@ -63,8 +63,10 @@ internal static class LauncherTheme
     public static readonly IBrush LogBrush = new SolidColorBrush(LogColor);
     public static readonly IBrush HeaderBrush = new SolidColorBrush(HeaderColor);
 
-    public static readonly FontFamily DisplayFont = new("Bahnschrift, Segoe UI");
-    public static readonly FontFamily BodyFont = new("Segoe UI, Bahnschrift");
+    // Segoe UI Variable is the Windows 11 face; Bahnschrift keeps the cockpit feel on
+    // systems that do not ship it, and Segoe UI is the last fallback.
+    public static readonly FontFamily DisplayFont = new("Segoe UI Variable Display, Bahnschrift, Segoe UI");
+    public static readonly FontFamily BodyFont = new("Segoe UI Variable Text, Segoe UI, Bahnschrift");
     public static readonly FontFamily MonoFont = new("Cascadia Mono, Consolas, Courier New");
 
     public static readonly Cursor HandCursor = new(StandardCursorType.Hand);

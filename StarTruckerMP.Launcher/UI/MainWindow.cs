@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -1866,6 +1866,7 @@ internal sealed partial class MainWindow : Window
             _logBox.Text = string.Join(Environment.NewLine, snapshot.Skip(Math.Max(0, snapshot.Count - 300)));
             _logBox.CaretIndex = _logBox.Text?.Length ?? 0;
             _boot?.AddLine(line);
+            RefreshActivity();
         });
     }
 

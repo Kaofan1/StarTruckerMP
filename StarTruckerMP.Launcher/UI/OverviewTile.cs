@@ -111,7 +111,7 @@ internal sealed class OverviewTile : Button
 
         _surface = new Border
         {
-            Height = 208,
+            Height = 196,
             CornerRadius = new CornerRadius(16),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(16, 14),
