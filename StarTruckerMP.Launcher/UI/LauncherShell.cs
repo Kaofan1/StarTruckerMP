@@ -340,6 +340,8 @@ internal sealed partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center
         };
 
+        LauncherTheme.Flatten(button);
+
         button.PointerEntered += (_, _) =>
         {
             surface.Background = new SolidColorBrush(Color.Parse(danger ? "#33E2573F" : "#1AF3E7D0"));
@@ -461,6 +463,8 @@ internal sealed partial class MainWindow
             HorizontalAlignment = HorizontalAlignment.Center
         };
 
+        LauncherTheme.Flatten(button);
+
         button.PointerEntered += (_, _) =>
         {
             if (!surface.Background.Equals(ActiveNavBrush))
@@ -501,6 +505,8 @@ internal sealed partial class MainWindow
             Padding = new Thickness(0),
             Cursor = LauncherTheme.HandCursor
         };
+
+        LauncherTheme.Flatten(button);
 
         button.PointerEntered += (_, _) =>
         {
@@ -758,7 +764,7 @@ internal sealed partial class MainWindow
 
         return new Border
         {
-            Height = 272,
+            Height = 248,
             CornerRadius = new CornerRadius(18),
             BorderBrush = new SolidColorBrush(Color.Parse("#2EF2A33C")),
             BorderThickness = new Thickness(1),
@@ -839,7 +845,7 @@ internal sealed partial class MainWindow
     {
         var surface = new Border
         {
-            Height = 72,
+                            Height = 68,
             CornerRadius = new CornerRadius(14),
             Background = LauncherTheme.PanelBrush,
             BorderBrush = LauncherTheme.EdgeBrush,
@@ -905,6 +911,8 @@ internal sealed partial class MainWindow
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
+
+        LauncherTheme.Flatten(button);
 
         button.PointerEntered += (_, _) =>
         {

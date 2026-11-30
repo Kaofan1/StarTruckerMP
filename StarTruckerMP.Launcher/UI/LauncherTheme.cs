@@ -1,9 +1,13 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 
 namespace StarTruckerMP.Launcher.UI;
 
@@ -70,6 +74,40 @@ internal static class LauncherTheme
     public static readonly FontFamily MonoFont = new("Cascadia Mono, Consolas, Courier New");
 
     public static readonly Cursor HandCursor = new(StandardCursorType.Hand);
+
+    /// <summary>
+    /// Bare button template. The Fluent button paints its own hover and pressed fills behind
+    /// whatever content it gets, which left a translucent white square around our rounded
+    /// surfaces, so every launcher button is templated down to a plain content presenter.
+    /// </summary>
+    public static readonly ControlTheme FlatButtonTheme = new(typeof(Button))
+    {
+        Setters =
+        {
+            new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<Button>((button, _) =>
+                new ContentPresenter
+                {
+                    Name = "PART_ContentPresenter",
+                    Background = Brushes.Transparent,
+                    [!ContentPresenter.ContentProperty] = button[!Button.ContentProperty],
+                    [!ContentPresenter.ContentTemplateProperty] = button[!Button.ContentTemplateProperty],
+                    [!ContentPresenter.HorizontalContentAlignmentProperty] =
+                        button[!Button.HorizontalContentAlignmentProperty],
+                    [!ContentPresenter.VerticalContentAlignmentProperty] =
+                        button[!Button.VerticalContentAlignmentProperty]
+                })),
+            new Setter(TemplatedControl.BackgroundProperty, Brushes.Transparent),
+            new Setter(TemplatedControl.BorderThicknessProperty, new Thickness(0)),
+            new Setter(TemplatedControl.PaddingProperty, new Thickness(0))
+        }
+    };
+
+    /// <summary>Swaps a button to the flat template, so only our own surface is ever visible.</summary>
+    public static Button Flatten(Button button)
+    {
+        button.Theme = FlatButtonTheme;
+        return button;
+    }
 
     /// <summary>Panel heading: small, uppercase, amber.</summary>
     public static TextBlock PanelTitle(string text) => new()
@@ -219,7 +257,7 @@ internal static class LauncherTheme
             }
         };
 
-        var button = new Button
+        var button = Flatten(new Button
         {
             Content = surface,
             Background = Brushes.Transparent,
@@ -229,7 +267,7 @@ internal static class LauncherTheme
             HorizontalAlignment = stretch ? HorizontalAlignment.Stretch : HorizontalAlignment.Left,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Center
-        };
+        });
 
         button.PointerEntered += (_, _) =>
         {

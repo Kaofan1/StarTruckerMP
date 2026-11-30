@@ -111,7 +111,7 @@ internal sealed class OverviewTile : Button
 
         _surface = new Border
         {
-            Height = 196,
+            Height = 188,
             CornerRadius = new CornerRadius(16),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(16, 14),
@@ -126,6 +126,8 @@ internal sealed class OverviewTile : Button
         VerticalContentAlignment = VerticalAlignment.Stretch;
         Cursor = LauncherTheme.HandCursor;
         Content = _surface;
+
+        LauncherTheme.Flatten(this);
 
         PointerEntered += (_, _) =>
         {

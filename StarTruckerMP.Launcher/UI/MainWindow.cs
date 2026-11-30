@@ -313,9 +313,9 @@ internal sealed partial class MainWindow : Window
 
         Title = "Star Trucker Multiplayer";
         Width = 1180;
-        Height = 900;
-        MinWidth = 1020;
-        MinHeight = 720;
+        Height = 820;
+        MinWidth = 1000;
+        MinHeight = 660;
         RestoreSavedSize();
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = LauncherTheme.SpaceBrush;
@@ -1631,6 +1631,8 @@ internal sealed partial class MainWindow : Window
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Cursor = LauncherTheme.HandCursor
         };
+
+        LauncherTheme.Flatten(rowButton);
 
         rowButton.Click += (_, _) =>
         {
