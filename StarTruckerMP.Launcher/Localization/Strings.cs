@@ -538,6 +538,14 @@ internal static class Strings
     public static string UpToDate(string version) =>
         T($"Launcher v{version} is up to date.", $"Launcher v{version} jest aktualny.");
 
+    public static string CheckUpdates => T("CHECK FOR UPDATES", "SPRAWDŹ AKTUALIZACJE");
+
+    public static string CheckUpdatesHint =>
+        T("Ask GitHub for a newer launcher build", "Zapytaj GitHuba o nowszą wersję launchera");
+
+    public static string UpdateChecking =>
+        T("Looking for a newer launcher…", "Sprawdzam, czy jest nowsza wersja launchera…");
+
     public static string UpdateFound(string name, string tag, string url) =>
         T($"A newer launcher is available: {name} ({tag}). Download: {url}",
             $"Dostępny jest nowszy launcher: {name} ({tag}). Pobierz: {url}");

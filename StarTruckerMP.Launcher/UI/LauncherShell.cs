@@ -276,10 +276,34 @@ internal sealed partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center
         };
 
+        // A check the player can trigger at any time: the banner only appears while a release
+        // is pending, so without this the only way to ask was to wait for the timer.
+        var check = LauncherTheme.MakeButton(
+            Strings.CheckUpdates,
+            ActionVariant.Ghost,
+            stretch: false,
+            fontSize: 9.5,
+            padding: new Thickness(9, 3));
+
+        check.FontFamily = LauncherTheme.DisplayFont;
+        check.FontWeight = FontWeight.SemiBold;
+        check.Margin = new Thickness(0, 0, 12, 0);
+        check.VerticalAlignment = VerticalAlignment.Center;
+        check.Cursor = LauncherTheme.HandCursor;
+        check.Click += (_, _) => _ = CheckForUpdatesAsync(logUpToDate: true);
+        ToolTip.SetTip(check, Strings.CheckUpdatesHint);
+
+        var rightGroup = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { check, right }
+        };
+
         var layout = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         layout.Children.Add(left);
-        layout.Children.Add(right);
-        Grid.SetColumn(right, 1);
+        layout.Children.Add(rightGroup);
+        Grid.SetColumn(rightGroup, 1);
 
         return new Border
         {
@@ -375,7 +399,9 @@ internal sealed partial class MainWindow
         {
             Spacing = 4,
             HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Top,
+            // Centred in the rail, so the five pages sit in the middle of the left column
+            // instead of hanging under the logo.
+            VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
                 BuildNavButton(Page.Home, IconKind.Home, Strings.NavHome),
@@ -637,11 +663,11 @@ internal sealed partial class MainWindow
             Children =
             {
                 BuildHero(),
+                _updateCard,
                 overview,
                 tiles,
                 shortcuts,
-                BuildQuickActions(),
-                _updateCard
+                BuildQuickActions()
             }
         };
 
@@ -1298,7 +1324,10 @@ internal sealed partial class MainWindow
         if (_boot is not null)
             await _boot.RevealAsync();
 
-        _updateTimer.Start();
+        // A release already on screen means there is nothing newer to poll for.
+        if (_pendingUpdate is null)
+            _updateTimer.Start();
+
         _serverTimer.Start();
         RefreshOverview();
 

@@ -28,7 +28,13 @@ internal sealed partial class MainWindow : Window
     private GameInstall? _install;
     private bool _busy;
     private LauncherUpdate? _pendingUpdate;
-    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromMinutes(5) };
+    // Every two minutes, which stays well inside the unauthenticated GitHub rate limit while
+    // letting a release that appears mid-session show up without a restart.
+    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromMinutes(2) };
+    private DateTime _lastUpdateCheck = DateTime.MinValue;
+    private bool _updateCheckRunning;
+    private string? _announcedUpdateTag;
+    private bool _updateFailureLogged;
     private LocalServerStatus? _localServer;
     private readonly DispatcherTimer _serverTimer = new() { Interval = TimeSpan.FromSeconds(3) };
 
@@ -375,6 +381,13 @@ internal sealed partial class MainWindow : Window
             RestoreSavedPosition();
             FitToWorkingArea();
             _ = BootAsync();
+        };
+        // Coming back to the launcher is the moment a player looks for an update again, so a
+        // stale answer from minutes ago is refreshed right away.
+        Activated += (_, _) =>
+        {
+            if (DateTime.UtcNow - _lastUpdateCheck > TimeSpan.FromSeconds(30))
+                _ = CheckForUpdatesAsync(logUpToDate: false);
         };
         Closing += (_, _) =>
         {
@@ -780,8 +793,14 @@ internal sealed partial class MainWindow : Window
     private async System.Threading.Tasks.Task CheckForUpdatesAsync(bool logUpToDate = true)
     {
         // Installing the mod or updating the launcher keeps the network and the log to itself.
-        if (_busy)
+        if (_busy || _updateCheckRunning)
             return;
+
+        if (logUpToDate)
+            _log.Log(Strings.UpdateChecking);
+
+        _updateCheckRunning = true;
+        _lastUpdateCheck = DateTime.UtcNow;
 
         try
         {
@@ -794,6 +813,10 @@ internal sealed partial class MainWindow : Window
 
                 if (_updateCard is not null)
                     _updateCard.IsVisible = false;
+
+                // A release can be deleted or rolled back, so the poll keeps running until one
+                // is actually found.
+                _updateTimer.Start();
 
                 if (logUpToDate)
                     _log.Log(Strings.UpToDate(UpdateChecker.CurrentVersion.ToString(3)));
@@ -815,8 +838,16 @@ internal sealed partial class MainWindow : Window
             if (_updateCard is not null)
                 _updateCard.IsVisible = true;
 
-            if (logUpToDate)
+            // Announced once per release, whether the check ran at boot, on the timer or by hand,
+            // so the log always explains where the banner came from. Finding it also stops the
+            // poll: there is nothing newer to look for until this update is installed.
+            if (!string.Equals(_announcedUpdateTag, update.Tag, StringComparison.Ordinal))
+            {
+                _announcedUpdateTag = update.Tag;
                 _log.Log(Strings.UpdateFound(update.Name, update.Tag, update.PageUrl));
+            }
+
+            _updateTimer.Stop();
 
             // Finding an update only fills the card and the banner: nothing is downloaded or
             // installed until the player presses "Update now", so a background check can never
@@ -824,9 +855,16 @@ internal sealed partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            // A failed update check must never get in the way of launching the game.
-            if (logUpToDate)
+            // A failed update check must never get in the way of launching the game, but the
+            // first one is worth a line: silence is what made a missed release look invisible.
+            if (logUpToDate || !_updateFailureLogged)
                 _log.Log(Strings.UpdateCheckSkipped(exception.Message));
+
+            _updateFailureLogged = true;
+        }
+        finally
+        {
+            _updateCheckRunning = false;
         }
     }
 
