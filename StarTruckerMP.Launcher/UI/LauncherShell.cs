@@ -1014,16 +1014,37 @@ internal sealed partial class MainWindow
 
     private static Control PageLayout(string title, string note, Control content)
     {
-        var heading = new StackPanel
+        // The amber bar anchors the page title the same way the dot anchors a card heading,
+        // so every screen starts from the same mark instead of a floating text line.
+        var accent = new Border
+        {
+            Width = 3,
+            Height = 34,
+            CornerRadius = new CornerRadius(2),
+            Margin = new Thickness(0, 1, 13, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops =
+                {
+                    new GradientStop(LauncherTheme.AmberColor, 0),
+                    new GradientStop(LauncherTheme.EmberColor, 1)
+                }
+            }
+        };
+
+        var texts = new StackPanel
         {
             Spacing = 3,
-            Margin = new Thickness(2, 2, 2, 14),
+            VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
                 new TextBlock
                 {
                     Text = title,
-                    FontSize = 21,
+                    FontSize = 20,
                     FontFamily = LauncherTheme.DisplayFont,
                     FontWeight = FontWeight.Bold,
                     Foreground = LauncherTheme.TextBrush
@@ -1036,6 +1057,16 @@ internal sealed partial class MainWindow
                 }
             }
         };
+
+        var heading = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
+            Margin = new Thickness(2, 2, 2, 16)
+        };
+
+        heading.Children.Add(accent);
+        heading.Children.Add(texts);
+        Grid.SetColumn(texts, 1);
 
         return Scroll(new StackPanel { Children = { heading, content } });
     }
@@ -1204,20 +1235,27 @@ internal sealed partial class MainWindow
         pluginActions.Children.Add(_removePluginButton);
         Grid.SetColumn(_removePluginButton, 1);
 
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        _openPluginsButton.Margin = new Thickness(0, 0, 8, 0);
-        row.Children.Add(_openPluginsButton);
-        row.Children.Add(_refreshPluginsButton);
+        // A full-width amber bar across an 820 px card shouted louder than the list it belongs
+        // to, so adding a mod is a normal-sized action with the refresh beside it.
+        _addPluginButton.HorizontalAlignment = HorizontalAlignment.Left;
+        _addPluginButton.Padding = new Thickness(18, 9);
+        _refreshPluginsButton.Margin = new Thickness(0);
+
+        var addRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        addRow.Children.Add(_addPluginButton);
+        addRow.Children.Add(_refreshPluginsButton);
         Grid.SetColumn(_refreshPluginsButton, 1);
+
+        _openPluginsButton.Margin = new Thickness(0);
 
         return LauncherTheme.Card(
             Strings.CardPlugins,
             Strings.PluginsNote,
             _pluginsStatusText,
             list,
-            _addPluginButton,
+            addRow,
             pluginActions,
-            row,
+            _openPluginsButton,
             LauncherTheme.Caption(Strings.PluginsCaption));
     }
 

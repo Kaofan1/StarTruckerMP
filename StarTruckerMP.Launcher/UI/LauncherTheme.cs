@@ -67,23 +67,34 @@ internal static class LauncherTheme
     public static readonly IBrush LogBrush = new SolidColorBrush(LogColor);
     public static readonly IBrush HeaderBrush = new SolidColorBrush(HeaderColor);
 
-    /// <summary>Faint amber plate behind a card heading, so the label reads as a chip.</summary>
-    public static readonly IBrush ChipBrush = new SolidColorBrush(Color.Parse("#1FF3E7D0"));
+    /// <summary>Card fill: a barely-there vertical wash instead of one flat plate, so panels sit
+    /// on the starfield with a little depth rather than reading as painted rectangles.</summary>
+    public static readonly IBrush CardBrush = new LinearGradientBrush
+    {
+        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+        EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+        GradientStops =
+        {
+            new GradientStop(Color.Parse("#14202C"), 0),
+            new GradientStop(Color.Parse("#0C141D"), 1)
+        }
+    };
 
-    public static readonly IBrush ChipEdgeBrush = new SolidColorBrush(Color.Parse("#40F3E7D0"));
-
-    /// <summary>Amber that fades out across the card, instead of a hard rule under the title.</summary>
-    public static readonly IBrush DividerBrush = new LinearGradientBrush
+    /// <summary>Hairline under a card heading that fades out to the right.</summary>
+    public static readonly IBrush RuleBrush = new LinearGradientBrush
     {
         StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
         EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
         GradientStops =
         {
-            new GradientStop(Color.Parse("#40F3E7D0"), 0),
-            new GradientStop(Color.Parse("#14F3E7D0"), 0.45),
-            new GradientStop(Color.Parse("#00F3E7D0"), 1)
+            new GradientStop(Color.Parse("#33415254"), 0),
+            new GradientStop(Color.Parse("#1A243040"), 0.55),
+            new GradientStop(Color.Parse("#00243040"), 1)
         }
     };
+
+    /// <summary>Fill for an ordinary action: a quiet slate surface with a hairline top edge.</summary>
+    public static readonly IBrush ButtonSurfaceBrush = new SolidColorBrush(Color.Parse("#17212C"));
 
     // Segoe UI Variable is the Windows 11 face; Bahnschrift keeps the cockpit feel on
     // systems that do not ship it, and Segoe UI is the last fallback.
@@ -127,14 +138,14 @@ internal static class LauncherTheme
         return button;
     }
 
-    /// <summary>Panel heading: small, uppercase, amber.</summary>
+    /// <summary>Panel heading: small, uppercase, cream, with the amber accent carried by the dot.</summary>
     public static TextBlock PanelTitle(string text) => new()
     {
         Text = text,
         FontFamily = DisplayFont,
-        FontSize = 10,
+        FontSize = 10.5,
         FontWeight = FontWeight.Bold,
-        Foreground = AmberBrush,
+        Foreground = TextBrush,
         VerticalAlignment = VerticalAlignment.Center
     };
 
@@ -169,21 +180,24 @@ internal static class LauncherTheme
     /// <summary>Rounded panel with an amber heading strip and a hairline divider.</summary>
     public static Border Card(string title, string? note, params Control[] children)
     {
-        // A tinted chip instead of a bare caption word: the heading holds its own weight
-        // against the panel, and the rougher divider keeps the card from looking boxed in.
-        var chip = new Border
+        // A small amber dot and a plain cream label instead of the old filled chip: the heading
+        // stays quiet, the accent comes from one 6 px mark, and the card reads far less busy.
+        var dot = new Border
         {
-            Background = ChipBrush,
-            BorderBrush = ChipEdgeBrush,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(8, 2, 9, 3),
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = PanelTitle(title)
+            Width = 6,
+            Height = 6,
+            CornerRadius = new CornerRadius(3),
+            Background = AmberBrush,
+            Margin = new Thickness(0, 0, 9, 0),
+            VerticalAlignment = VerticalAlignment.Center
         };
 
-        var heading = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        heading.Children.Add(chip);
+        var label = PanelTitle(title);
+
+        var heading = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto") };
+        heading.Children.Add(dot);
+        heading.Children.Add(label);
+        Grid.SetColumn(label, 1);
 
         if (!string.IsNullOrWhiteSpace(note))
         {
@@ -191,30 +205,32 @@ internal static class LauncherTheme
             {
                 Text = note,
                 FontFamily = MonoFont,
-                FontSize = 10,
-                Foreground = MutedBrush,
+                FontSize = 9.5,
+                Foreground = new SolidColorBrush(Color.Parse("#FF7C8A98")),
                 HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(10, 0, 0, 0)
             };
 
             heading.Children.Add(noteText);
-            Grid.SetColumn(noteText, 2);
+            Grid.SetColumn(noteText, 3);
         }
 
-        var content = new StackPanel { Spacing = 10 };
+        var content = new StackPanel { Spacing = 11 };
         content.Children.Add(heading);
-        content.Children.Add(new Border { Height = 1, Background = DividerBrush, Margin = new Thickness(0, 2) });
+        content.Children.Add(new Border { Height = 1, Background = RuleBrush, Margin = new Thickness(0, 1, 0, 3) });
 
         foreach (var child in children)
             content.Children.Add(child);
 
         return new Border
         {
-            Background = PanelBrush,
+            Background = CardBrush,
             BorderBrush = EdgeBrush,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(16, 14),
+            CornerRadius = new CornerRadius(15),
+            Padding = new Thickness(18, 16),
             Child = content
         };
     }
@@ -265,28 +281,68 @@ internal static class LauncherTheme
         Action? onClick = null,
         bool stretch = true,
         double fontSize = 12.5,
-        Thickness? padding = null)
+        Thickness? padding = null,
+        IconKind? icon = null,
+        bool chevron = false)
     {
         var (background, hover, foreground, border) = VariantBrushes(variant);
+
+        var label = new TextBlock
+        {
+            Text = text,
+            FontSize = fontSize,
+            FontFamily = DisplayFont,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = new SolidColorBrush(foreground),
+            HorizontalAlignment = icon is null ? HorizontalAlignment.Center : HorizontalAlignment.Left,
+            TextAlignment = icon is null ? TextAlignment.Center : TextAlignment.Left,
+            TextWrapping = TextWrapping.NoWrap,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        // An icon turns the button into a row: the glyph leads, the caption follows, and the
+        // chevron marks it as navigation. Plain actions keep the old centred label.
+        Control content;
+        if (icon is null)
+        {
+            content = label;
+        }
+        else
+        {
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+            var glyph = new Grid
+            {
+                Width = 18,
+                Height = 18,
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Children = { LauncherIcons.Create(icon.Value, 16, new SolidColorBrush(foreground)) }
+            };
+
+            row.Children.Add(glyph);
+            row.Children.Add(label);
+            Grid.SetColumn(label, 1);
+
+            if (chevron)
+            {
+                var arrow = LauncherIcons.Create(IconKind.ChevronDown, 11, MutedBrush);
+                arrow.RenderTransform = new RotateTransform(-90);
+                arrow.VerticalAlignment = VerticalAlignment.Center;
+                row.Children.Add(arrow);
+                Grid.SetColumn(arrow, 2);
+            }
+
+            content = row;
+        }
 
         var surface = new Border
         {
             Background = background,
             BorderBrush = border is null ? null : new SolidColorBrush(border.Value),
             BorderThickness = new Thickness(border is null ? 0 : 1),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(9),
             Padding = padding ?? new Thickness(16, 9),
-            Child = new TextBlock
-            {
-                Text = text,
-                FontSize = fontSize,
-                FontFamily = DisplayFont,
-                FontWeight = FontWeight.SemiBold,
-                Foreground = new SolidColorBrush(foreground),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                TextAlignment = TextAlignment.Center,
-                TextWrapping = TextWrapping.NoWrap
-            }
+            Child = content
         };
 
         var button = Flatten(new Button
@@ -334,25 +390,27 @@ internal static class LauncherTheme
                     null);
 
             case ActionVariant.Accent:
+                // A filled amber surface instead of an outline: the card action now reads as a
+                // solid button, which keeps the emphasis without a second stroke around it.
                 return (
-                    PanelRaisedBrush,
-                    new SolidColorBrush(Color.Parse("#2A2318")),
-                    AmberColor,
-                    AmberColor);
+                    Gradient(Color.Parse("#F7B45B"), Color.Parse("#E2802F")),
+                    Gradient(Color.Parse("#FFC470"), Color.Parse("#EE8C3A")),
+                    InkColor,
+                    null);
 
             case ActionVariant.Ghost:
                 return (
                     Brushes.Transparent,
-                    PanelRaisedBrush,
+                    new SolidColorBrush(Color.Parse("#14F3E7D0")),
                     MutedColor,
                     null);
 
             default:
                 return (
-                    PanelRaisedBrush,
-                    new SolidColorBrush(Color.Parse("#1D2836")),
+                    ButtonSurfaceBrush,
+                    new SolidColorBrush(Color.Parse("#1F2B38")),
                     CreamColor,
-                    EdgeColor);
+                    Color.Parse("#24313F"));
         }
     }
 

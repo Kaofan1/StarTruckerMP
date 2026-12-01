@@ -142,11 +142,12 @@ internal sealed partial class MainWindow : Window
         FontFamily = LauncherTheme.MonoFont,
         FontSize = 11.5,
         Height = 110,
-        Background = LauncherTheme.FieldBrush,
+        Background = new SolidColorBrush(Color.Parse("#070D14")),
         Foreground = LauncherTheme.LogBrush,
         BorderBrush = LauncherTheme.EdgeBrush,
         BorderThickness = new Thickness(1),
-        Padding = new Thickness(10, 8)
+        CornerRadius = new CornerRadius(9),
+        Padding = new Thickness(12, 9)
     };
 
     private readonly Button _detectButton = LauncherTheme.MakeButton(
@@ -227,11 +228,19 @@ internal sealed partial class MainWindow : Window
 
     private readonly Button _openGameFolderButton = LauncherTheme.MakeButton(
         Strings.OpenGameFolder,
-        ActionVariant.Ghost);
+        ActionVariant.Secondary,
+        icon: IconKind.Folder,
+        chevron: true,
+        fontSize: 12,
+        padding: new Thickness(14, 10));
 
     private readonly Button _openConfigButton = LauncherTheme.MakeButton(
         Strings.OpenConfig,
-        ActionVariant.Ghost);
+        ActionVariant.Secondary,
+        icon: IconKind.Settings,
+        chevron: true,
+        fontSize: 12,
+        padding: new Thickness(14, 10));
 
     /// <summary>Opens server.json of the launcher's own copy.</summary>
     private readonly Button _serverConfigButton = LauncherTheme.MakeButton(
@@ -1643,19 +1652,34 @@ internal sealed partial class MainWindow : Window
         var tag = LauncherTheme.Caption(tagText, 10, entry.IsEnabled ? null : LauncherTheme.AmberBrush);
         tag.VerticalAlignment = VerticalAlignment.Center;
 
-        var content = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        content.Children.Add(name);
-        content.Children.Add(tag);
-        Grid.SetColumn(tag, 1);
+        // A filled row with a state dot instead of a bordered box: the list reads as one
+        // modern stack, and only the picked plugin gets the amber outline.
+        var dot = new Border
+        {
+            Width = 5,
+            Height = 5,
+            CornerRadius = new CornerRadius(3),
+            Background = new SolidColorBrush(
+                !entry.IsEnabled ? LauncherTheme.AmberColor : entry.IsOwnClient ? LauncherTheme.MutedColor : LauncherTheme.TealColor),
+            Margin = new Thickness(0, 0, 9, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var list = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        list.Children.Add(dot);
+        list.Children.Add(name);
+        list.Children.Add(tag);
+        Grid.SetColumn(name, 1);
+        Grid.SetColumn(tag, 2);
 
         var surface = new Border
         {
-            Background = selected ? LauncherTheme.PanelRaisedBrush : Brushes.Transparent,
-            BorderBrush = selected ? LauncherTheme.AmberBrush : LauncherTheme.EdgeBrush,
+            Background = selected ? new SolidColorBrush(Color.Parse("#1FF2A33C")) : new SolidColorBrush(Color.Parse("#121B25")),
+            BorderBrush = selected ? LauncherTheme.AmberBrush : Brushes.Transparent,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(8, 4),
-            Child = content
+            CornerRadius = new CornerRadius(9),
+            Padding = new Thickness(10, 7),
+            Child = list
         };
 
         var path = entry.Path;
