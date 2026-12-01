@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Animation;
 using Avalonia;
@@ -41,7 +40,6 @@ internal sealed partial class MainWindow
     private readonly List<NavEntry> _nav = new();
     private readonly List<Control> _pages = new();
 
-    private readonly StackPanel _activityList = new() { Spacing = 3 };
 
     private BootOverlay? _boot;
     private bool _pageShown;
@@ -415,20 +413,29 @@ internal sealed partial class MainWindow
         var labelText = new TextBlock
         {
             Text = label,
-            FontSize = 9,
+            FontSize = 9.5,
             FontFamily = LauncherTheme.DisplayFont,
             FontWeight = FontWeight.SemiBold,
             Foreground = LauncherTheme.MutedBrush,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 5, 0, 0)
+            // A fixed, full-width line keeps the caption centred on the icon instead of
+            // drifting to one side, which is what a shrink-to-fit measure did.
+            Width = 62,
+            TextAlignment = TextAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            HorizontalAlignment = HorizontalAlignment.Center
         };
 
-        var content = new StackPanel
+        var content = new Grid
         {
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Children = { LauncherIcons.Create(icon, 20, iconBrush), labelText }
+            Width = 62,
+            RowDefinitions = new RowDefinitions("Auto,Auto"),
+            RowSpacing = 4,
+            VerticalAlignment = VerticalAlignment.Center
         };
+
+        content.Children.Add(LauncherIcons.Create(icon, 20, iconBrush));
+        content.Children.Add(labelText);
+        Grid.SetRow(labelText, 1);
 
         var accent = new Border
         {
@@ -625,10 +632,6 @@ internal sealed partial class MainWindow
         _updateCard = BuildUpdateCard();
         _updateCard.Margin = new Thickness(0, 14, 0, 0);
 
-        var activity = BuildActivityCard();
-        activity.Margin = new Thickness(0, 12, 0, 0);
-        RefreshActivity();
-
         var stack = new StackPanel
         {
             Children =
@@ -638,7 +641,6 @@ internal sealed partial class MainWindow
                 tiles,
                 shortcuts,
                 BuildQuickActions(),
-                activity,
                 _updateCard
             }
         };
@@ -771,49 +773,6 @@ internal sealed partial class MainWindow
             ClipToBounds = true,
             Child = new Grid { Children = { new HeroPanel(), layer } }
         };
-    }
-
-    /// <summary>Last launcher events, so the dashboard shows that something is happening.</summary>
-    private Control BuildActivityCard()
-    {
-        return LauncherTheme.Card(
-            Strings.ActivityTitle,
-            Strings.ActivityNote,
-            _activityList);
-    }
-
-    /// <summary>Mirrors the tail of the launcher log into the dashboard card.</summary>
-    private void RefreshActivity()
-    {
-        var lines = _log.Snapshot();
-        var recent = lines.Skip(Math.Max(0, lines.Count - 4)).ToList();
-
-        _activityList.Children.Clear();
-
-        if (recent.Count == 0)
-        {
-            _activityList.Children.Add(new TextBlock
-            {
-                Text = Strings.ActivityEmpty,
-                FontSize = 11,
-                Foreground = LauncherTheme.MutedBrush
-            });
-
-            return;
-        }
-
-        foreach (var line in recent)
-        {
-            _activityList.Children.Add(new TextBlock
-            {
-                Text = line,
-                FontFamily = LauncherTheme.MonoFont,
-                FontSize = 10.5,
-                Foreground = LauncherTheme.LogBrush,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                TextWrapping = TextWrapping.NoWrap
-            });
-        }
     }
 
     /// <summary>Three one-click shortcuts under the overview, so the folder actions are not buried.</summary>
@@ -1342,7 +1301,6 @@ internal sealed partial class MainWindow
         _updateTimer.Start();
         _serverTimer.Start();
         RefreshOverview();
-        RefreshActivity();
 
         _ = UpdateLocalServerAsync();
     }

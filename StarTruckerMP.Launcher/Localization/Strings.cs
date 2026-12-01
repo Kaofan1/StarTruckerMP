@@ -814,13 +814,5 @@ internal static class Strings
 
     public static string FooterGame => T("GAME FOLDER", "FOLDER GRY");
 
-    public static string ActivityTitle => T("RECENT ACTIVITY", "OSTATNIE ZDARZENIA");
-
-    public static string ActivityNote => T("latest launcher events", "najnowsze zdarzenia launchera");
-
-    public static string ActivityEmpty => T(
-        "Nothing has happened yet. Install the mod or start a server and the events show up here.",
-        "Nic się jeszcze nie stało. Zainstaluj moda albo uruchom serwer, a zdarzenia pojawią się tutaj.");
-
     public static string BootWelcome => T("Launcher started · win-x64", "Launcher uruchomiony · win-x64");
 }

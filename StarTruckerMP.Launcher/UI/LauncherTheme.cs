@@ -67,6 +67,24 @@ internal static class LauncherTheme
     public static readonly IBrush LogBrush = new SolidColorBrush(LogColor);
     public static readonly IBrush HeaderBrush = new SolidColorBrush(HeaderColor);
 
+    /// <summary>Faint amber plate behind a card heading, so the label reads as a chip.</summary>
+    public static readonly IBrush ChipBrush = new SolidColorBrush(Color.Parse("#1FF3E7D0"));
+
+    public static readonly IBrush ChipEdgeBrush = new SolidColorBrush(Color.Parse("#40F3E7D0"));
+
+    /// <summary>Amber that fades out across the card, instead of a hard rule under the title.</summary>
+    public static readonly IBrush DividerBrush = new LinearGradientBrush
+    {
+        StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
+        EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
+        GradientStops =
+        {
+            new GradientStop(Color.Parse("#40F3E7D0"), 0),
+            new GradientStop(Color.Parse("#14F3E7D0"), 0.45),
+            new GradientStop(Color.Parse("#00F3E7D0"), 1)
+        }
+    };
+
     // Segoe UI Variable is the Windows 11 face; Bahnschrift keeps the cockpit feel on
     // systems that do not ship it, and Segoe UI is the last fallback.
     public static readonly FontFamily DisplayFont = new("Segoe UI Variable Display, Bahnschrift, Segoe UI");
@@ -114,8 +132,8 @@ internal static class LauncherTheme
     {
         Text = text,
         FontFamily = DisplayFont,
-        FontSize = 11,
-        FontWeight = FontWeight.SemiBold,
+        FontSize = 10,
+        FontWeight = FontWeight.Bold,
         Foreground = AmberBrush,
         VerticalAlignment = VerticalAlignment.Center
     };
@@ -151,27 +169,41 @@ internal static class LauncherTheme
     /// <summary>Rounded panel with an amber heading strip and a hairline divider.</summary>
     public static Border Card(string title, string? note, params Control[] children)
     {
-        var heading = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        heading.Children.Add(PanelTitle(title));
+        // A tinted chip instead of a bare caption word: the heading holds its own weight
+        // against the panel, and the rougher divider keeps the card from looking boxed in.
+        var chip = new Border
+        {
+            Background = ChipBrush,
+            BorderBrush = ChipEdgeBrush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(8, 2, 9, 3),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = PanelTitle(title)
+        };
+
+        var heading = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        heading.Children.Add(chip);
 
         if (!string.IsNullOrWhiteSpace(note))
         {
             var noteText = new TextBlock
             {
                 Text = note,
-                FontSize = 10.5,
+                FontFamily = MonoFont,
+                FontSize = 10,
                 Foreground = MutedBrush,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center
             };
 
             heading.Children.Add(noteText);
-            Grid.SetColumn(noteText, 1);
+            Grid.SetColumn(noteText, 2);
         }
 
         var content = new StackPanel { Spacing = 10 };
         content.Children.Add(heading);
-        content.Children.Add(new Border { Height = 1, Background = EdgeBrush, Margin = new Thickness(0, 1) });
+        content.Children.Add(new Border { Height = 1, Background = DividerBrush, Margin = new Thickness(0, 2) });
 
         foreach (var child in children)
             content.Children.Add(child);

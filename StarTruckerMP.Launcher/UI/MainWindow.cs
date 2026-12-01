@@ -313,7 +313,7 @@ internal sealed partial class MainWindow : Window
 
         Title = "Star Trucker Multiplayer";
         Width = 1180;
-        Height = 820;
+        Height = 720;
         MinWidth = 1000;
         MinHeight = 660;
         RestoreSavedSize();
@@ -1868,7 +1868,6 @@ internal sealed partial class MainWindow : Window
             _logBox.Text = string.Join(Environment.NewLine, snapshot.Skip(Math.Max(0, snapshot.Count - 300)));
             _logBox.CaretIndex = _logBox.Text?.Length ?? 0;
             _boot?.AddLine(line);
-            RefreshActivity();
         });
     }
 
