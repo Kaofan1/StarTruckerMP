@@ -552,12 +552,13 @@ internal static class Strings
 
     public static string UpdateCompareLabel => T("Changes:", "Zmiany:");
 
-    /// <summary>Label of the rail badge, kept to one word so it fits under the icon.</summary>
-    public static string UpdateBadge => T("UPDATE", "AKTUALIZUJ");
+    /// <summary>Kicker above the release name in the popup the rail badge opens.</summary>
+    public static string UpdateBadgeKicker => T("NEW RELEASE", "NOWA WERSJA");
 
     public static string UpdateBadgeHint =>
-        T("Click to download and install this release. Right click opens the release page.",
-            "Kliknij, aby pobrać i zainstalować to wydanie. Prawy przycisk otwiera stronę wydania.");
+        T("A new launcher release is ready", "Nowa wersja launchera jest gotowa");
+
+    public static string UpdateNow => T("Update", "Aktualizuj");
 
     public static string UpdateDownloading(string release) =>
         T($"Downloading {release}…", $"Pobieram {release}…");

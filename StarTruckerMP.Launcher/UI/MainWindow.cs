@@ -779,6 +779,9 @@ internal sealed partial class MainWindow : Window
                 if (_railUpdateButton is not null)
                     _railUpdateButton.IsVisible = false;
 
+                if (_updateBadgePopup is not null)
+                    _updateBadgePopup.IsOpen = false;
+
                 // A release can be deleted or rolled back, so the poll keeps running until one
                 // is actually found.
                 _updateTimer.Start();
@@ -823,41 +826,26 @@ internal sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Puts the pending release in the rail badge. The dashboard used to grow a whole card for
-    /// it, which pushed the tiles and shortcuts the player opens the launcher for down the page.
+    /// Puts the pending release in the rail badge and fills the popup behind it. The dashboard
+    /// used to grow a whole card for it, which pushed the tiles the player opens first down.
     /// </summary>
     private void ShowUpdateBadge(LauncherUpdate update)
     {
         if (_railUpdateButton is null)
             return;
 
-        // The tooltip carries what the card used to show: the release name and the first lines
-        // of its changelog.
-        ToolTip.SetTip(_railUpdateButton, new TextBlock
-        {
-            Text = $"{update.Name}{Environment.NewLine}{ShortNotes(update.Notes)}{Environment.NewLine}{Strings.UpdateBadgeHint}",
-            TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 340,
-            FontSize = 11.5
-        });
+        if (_updateBadgeTitle is not null)
+            _updateBadgeTitle.Text = update.Name;
+
+        if (_updateBadgeNotes is not null)
+            _updateBadgeNotes.Text = FormatNotes(update.Notes);
 
         _railUpdateButton.IsVisible = true;
         _railUpdateButton.IsEnabled = !_busy;
     }
 
-    /// <summary>First lines of the changelog, so a hover stays a tooltip and not a page.</summary>
-    private static string ShortNotes(string? notes)
-    {
-        var text = FormatNotes(notes);
-        var lines = text.Split(Environment.NewLine);
-
-        return lines.Length <= 4
-            ? text
-            : string.Join(Environment.NewLine, lines.Take(4)) + "…";
-    }
-
     /// <summary>
-    /// GitHub writes the release notes as Markdown with author and commit links. The card
+    /// GitHub writes the release notes as Markdown with author and commit links. The popup
     /// has one narrow column, so headings, bullets and links are reduced to plain lines.
     /// </summary>
     private static string FormatNotes(string? notes)

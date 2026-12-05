@@ -49,6 +49,11 @@ internal sealed partial class MainWindow
     /// release is found, so the dashboard no longer grows a panel of its own when one appears.
     /// </summary>
     private Button? _railUpdateButton;
+
+    /// <summary>Release details that open from the badge, so the rail itself stays icons only.</summary>
+    private Popup? _updateBadgePopup;
+    private TextBlock? _updateBadgeTitle;
+    private TextBlock? _updateBadgeNotes;
     private OverviewTile? _serverTile;
     private OverviewTile? _clientTile;
     private OverviewTile? _loaderTile;
@@ -442,6 +447,9 @@ internal sealed partial class MainWindow
         column.Children.Add(rail);
         column.Children.Add(_railUpdateButton);
 
+        if (_updateBadgePopup is not null)
+            column.Children.Add(_updateBadgePopup);
+
         return new Border
         {
             Background = new SolidColorBrush(Color.Parse("#F2070B11")),
@@ -452,8 +460,8 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>
-    /// The pending release as a notification card under the launcher mark: icon, one word and a
-    /// dot, so it reads as a badge instead of a sixth page. Clicking it installs the update.
+    /// The pending release as an icon under the launcher mark: a download glyph and a dot. The
+    /// details and the actual action live in a popup, so the rail stays a column of icons.
     /// </summary>
     private Button BuildRailUpdateButton()
     {
@@ -461,37 +469,15 @@ internal sealed partial class MainWindow
         var baseBrush = new SolidColorBrush(Color.Parse("#26F2A33C"));
         var hoverBrush = new SolidColorBrush(Color.Parse("#40F2A33C"));
 
-        var label = new TextBlock
-        {
-            Text = Strings.UpdateBadge,
-            FontFamily = LauncherTheme.DisplayFont,
-            FontSize = 8,
-            FontWeight = FontWeight.Bold,
-            Foreground = LauncherTheme.AmberBrush,
-            Width = 56,
-            TextAlignment = TextAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        };
-
-        var content = new Grid
-        {
-            RowDefinitions = new RowDefinitions("Auto,Auto"),
-            RowSpacing = 3
-        };
-
-        content.Children.Add(LauncherIcons.Create(IconKind.Download, 17, amber));
-        content.Children.Add(label);
-        Grid.SetRow(label, 1);
-
         var surface = new Border
         {
-            Width = 62,
-            Height = 50,
+            Width = 44,
+            Height = 44,
             CornerRadius = new CornerRadius(13),
             Background = baseBrush,
             BorderBrush = new SolidColorBrush(Color.Parse("#7AF2A33C")),
             BorderThickness = new Thickness(1),
-            Child = content
+            Child = LauncherIcons.Create(IconKind.Download, 19, amber)
         };
 
         // The dot is what makes it read as a notification rather than another navigation entry.
@@ -503,11 +489,11 @@ internal sealed partial class MainWindow
             Background = LauncherTheme.TextBrush,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, 4, 4, 0),
+            Margin = new Thickness(0, 3, 3, 0),
             IsHitTestVisible = false
         };
 
-        var layer = new Grid { Width = 62, Height = 50 };
+        var layer = new Grid { Width = 44, Height = 44 };
         layer.Children.Add(surface);
         layer.Children.Add(dot);
 
@@ -526,17 +512,118 @@ internal sealed partial class MainWindow
 
         button.PointerEntered += (_, _) => surface.Background = hoverBrush;
         button.PointerExited += (_, _) => surface.Background = baseBrush;
-        button.Click += (_, _) => _ = UpdateLauncherAsync();
 
-        // The release page stays reachable without a second button in the rail.
-        button.PointerReleased += (_, e) =>
+        _updateBadgePopup = BuildUpdateBadgePopup(button);
+
+        button.Click += (_, _) =>
         {
-            if (e.InitialPressMouseButton == MouseButton.Right)
-                OpenUpdatePage();
+            if (_updateBadgePopup is not null)
+                _updateBadgePopup.IsOpen = !_updateBadgePopup.IsOpen;
         };
 
         ToolTip.SetTip(button, Strings.UpdateBadgeHint);
         return button;
+    }
+
+    /// <summary>
+    /// What the badge opens: the release name, its changelog and one amber button that installs
+    /// it. A popup instead of a page keeps the update out of the dashboard entirely.
+    /// </summary>
+    private Popup BuildUpdateBadgePopup(Button target)
+    {
+        var kicker = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 7,
+            Children =
+            {
+                new Border
+                {
+                    Width = 6,
+                    Height = 6,
+                    CornerRadius = new CornerRadius(3),
+                    Background = LauncherTheme.AmberBrush,
+                    VerticalAlignment = VerticalAlignment.Center
+                },
+                new TextBlock
+                {
+                    Text = Strings.UpdateBadgeKicker,
+                    FontFamily = LauncherTheme.DisplayFont,
+                    FontSize = 9.5,
+                    FontWeight = FontWeight.SemiBold,
+                    Foreground = LauncherTheme.AmberBrush,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            }
+        };
+
+        _updateBadgeTitle = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = 14,
+            FontFamily = LauncherTheme.DisplayFont,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = LauncherTheme.TextBrush
+        };
+
+        _updateBadgeNotes = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = 12,
+            Foreground = LauncherTheme.MutedBrush
+        };
+
+        var notes = new ScrollViewer
+        {
+            Content = _updateBadgeNotes,
+            MaxHeight = 220,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+
+        var action = LauncherTheme.MakeButton(Strings.UpdateNow, ActionVariant.Accent);
+
+        var card = new Border
+        {
+            Width = 340,
+            Background = LauncherTheme.CardBrush,
+            BorderBrush = new SolidColorBrush(Color.Parse("#40F2A33C")),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(15),
+            Padding = new Thickness(16, 14),
+            Child = new StackPanel
+            {
+                Spacing = 10,
+                Children =
+                {
+                    kicker,
+                    _updateBadgeTitle,
+                    notes,
+                    action
+                }
+            }
+        };
+
+        // Bottom placement plus the offset puts the popup beside the rail, with its left edge on
+        // the same line as the page content; a centred card under a 44 px icon would start at the
+        // edge of the window.
+        var popup = new Popup
+        {
+            PlacementTarget = target,
+            Placement = PlacementMode.Bottom,
+            HorizontalOffset = 229,
+            VerticalOffset = 2,
+            IsLightDismissEnabled = true,
+            Child = card
+        };
+
+        action.Click += (_, _) =>
+        {
+            popup.IsOpen = false;
+            _ = UpdateLauncherAsync();
+        };
+
+        return popup;
     }
 
     private Button BuildNavButton(Page page, IconKind icon, string label)
