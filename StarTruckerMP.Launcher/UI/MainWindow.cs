@@ -776,11 +776,9 @@ internal sealed partial class MainWindow : Window
             {
                 _pendingUpdate = null;
 
-                if (_railUpdateButton is not null)
-                    _railUpdateButton.IsVisible = false;
-
-                if (_updateBadgePopup is not null)
-                    _updateBadgePopup.IsOpen = false;
+                // The card stays in the rail either way: with nothing to install it says the
+                // running build is the newest, which is the answer a player opens it for.
+                ShowUpdateBadge(null);
 
                 // A release can be deleted or rolled back, so the poll keeps running until one
                 // is actually found.
@@ -826,22 +824,50 @@ internal sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Puts the pending release in the rail badge and fills the popup behind it. The dashboard
-    /// used to grow a whole card for it, which pushed the tiles the player opens first down.
+    /// Fills the rail badge and the popup behind it for both states: a pending release with its
+    /// changelog and download button, or the news that this build is already the newest one.
+    /// The dashboard used to grow a whole card for it, which pushed the tiles down.
     /// </summary>
-    private void ShowUpdateBadge(LauncherUpdate update)
+    private void ShowUpdateBadge(LauncherUpdate? update)
     {
         if (_railUpdateButton is null)
             return;
 
+        var hasUpdate = update is not null;
+
+        if (_updateBadgeKicker is not null)
+        {
+            _updateBadgeKicker.Text = hasUpdate ? Strings.UpdateBadgeKicker : Strings.UpdateBadgeCurrentKicker;
+            _updateBadgeKicker.Foreground = hasUpdate ? LauncherTheme.AmberBrush : LauncherTheme.TealBrush;
+        }
+
+        if (_updateBadgeKickerDot is not null)
+            _updateBadgeKickerDot.Background = hasUpdate ? LauncherTheme.AmberBrush : LauncherTheme.TealBrush;
+
         if (_updateBadgeTitle is not null)
-            _updateBadgeTitle.Text = update.Name;
+        {
+            _updateBadgeTitle.Text = hasUpdate
+                ? update!.Name
+                : Strings.UpdateBadgeCurrentTitle(UpdateChecker.CurrentVersion.ToString(3));
+        }
 
         if (_updateBadgeNotes is not null)
-            _updateBadgeNotes.Text = FormatNotes(update.Notes);
+            _updateBadgeNotes.Text = hasUpdate ? FormatNotes(update!.Notes) : Strings.UpdateBadgeCurrentHint;
+
+        if (_updateBadgeAction is not null)
+            _updateBadgeAction.IsVisible = hasUpdate;
+
+        // The dot and the amber tint mean "something to install", so neither is shown when the
+        // launcher is current.
+        if (_railUpdateDot is not null)
+            _railUpdateDot.IsVisible = hasUpdate;
+
+        if (_railUpdateIconBrush is not null)
+            _railUpdateIconBrush.Color = hasUpdate ? LauncherTheme.AmberColor : LauncherTheme.TealColor;
 
         _railUpdateButton.IsVisible = true;
         _railUpdateButton.IsEnabled = !_busy;
+        ToolTip.SetTip(_railUpdateButton, hasUpdate ? Strings.UpdateBadgeHint : Strings.UpdateBadgeStatusHint);
     }
 
     /// <summary>

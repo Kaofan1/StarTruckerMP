@@ -558,6 +558,19 @@ internal static class Strings
     public static string UpdateBadgeHint =>
         T("A new launcher release is ready", "Nowa wersja launchera jest gotowa");
 
+    /// <summary>Kicker and body for the same card when there is nothing to install.</summary>
+    public static string UpdateBadgeCurrentKicker => T("LATEST VERSION", "NAJNOWSZA WERSJA");
+
+    public static string UpdateBadgeCurrentTitle(string version) =>
+        T($"Launcher v{version} is the newest build", $"Launcher v{version} jest najnowszy");
+
+    public static string UpdateBadgeCurrentHint =>
+        T("There is no newer launcher release right now. When one appears, this card shows its changelog.",
+            "Nie ma na razie nowszej aktualizacji launchera. Gdy się pojawi, ta karta pokaże listę zmian.");
+
+    public static string UpdateBadgeStatusHint =>
+        T("Launcher update status", "Stan aktualizacji launchera");
+
     public static string UpdateNow => T("Update", "Aktualizuj");
 
     public static string UpdateDownloading(string release) =>

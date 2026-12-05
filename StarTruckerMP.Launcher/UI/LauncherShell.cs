@@ -45,15 +45,22 @@ internal sealed partial class MainWindow
     private bool _pageShown;
 
     /// <summary>
-    /// Update notification in the rail, under the launcher mark. It stays hidden until a newer
-    /// release is found, so the dashboard no longer grows a panel of its own when one appears.
+    /// Update card in the rail, under the launcher mark. It is always there: with a newer release
+    /// it offers the download, without one it says the running build is the newest.
     /// </summary>
     private Button? _railUpdateButton;
 
     /// <summary>Release details that open from the badge, so the rail itself stays icons only.</summary>
     private Popup? _updateBadgePopup;
+    private TextBlock? _updateBadgeKicker;
+    private Border? _updateBadgeKickerDot;
     private TextBlock? _updateBadgeTitle;
     private TextBlock? _updateBadgeNotes;
+    private Button? _updateBadgeAction;
+
+    /// <summary>The dot that marks a pending release, and the icon tint that follows the state.</summary>
+    private Border? _railUpdateDot;
+    private SolidColorBrush? _railUpdateIconBrush;
     private OverviewTile? _serverTile;
     private OverviewTile? _clientTile;
     private OverviewTile? _loaderTile;
@@ -465,7 +472,7 @@ internal sealed partial class MainWindow
     /// </summary>
     private Button BuildRailUpdateButton()
     {
-        var amber = new SolidColorBrush(LauncherTheme.AmberColor);
+        var iconBrush = new SolidColorBrush(LauncherTheme.AmberColor);
         var baseBrush = new SolidColorBrush(Color.Parse("#26F2A33C"));
         var hoverBrush = new SolidColorBrush(Color.Parse("#40F2A33C"));
 
@@ -477,8 +484,10 @@ internal sealed partial class MainWindow
             Background = baseBrush,
             BorderBrush = new SolidColorBrush(Color.Parse("#7AF2A33C")),
             BorderThickness = new Thickness(1),
-            Child = LauncherIcons.Create(IconKind.Download, 19, amber)
+            Child = LauncherIcons.Create(IconKind.Download, 19, iconBrush)
         };
+
+        _railUpdateIconBrush = iconBrush;
 
         // The dot is what makes it read as a notification rather than another navigation entry.
         var dot = new Border
@@ -496,6 +505,8 @@ internal sealed partial class MainWindow
         var layer = new Grid { Width = 44, Height = 44 };
         layer.Children.Add(surface);
         layer.Children.Add(dot);
+        _railUpdateDot = dot;
+        dot.IsVisible = false;
 
         var button = new Button
         {
@@ -504,8 +515,7 @@ internal sealed partial class MainWindow
             BorderThickness = new Thickness(0),
             Padding = new Thickness(0),
             Cursor = LauncherTheme.HandCursor,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            IsVisible = false
+            HorizontalAlignment = HorizontalAlignment.Center
         };
 
         LauncherTheme.Flatten(button);
@@ -521,7 +531,7 @@ internal sealed partial class MainWindow
                 _updateBadgePopup.IsOpen = !_updateBadgePopup.IsOpen;
         };
 
-        ToolTip.SetTip(button, Strings.UpdateBadgeHint);
+        ToolTip.SetTip(button, Strings.UpdateBadgeStatusHint);
         return button;
     }
 
@@ -531,34 +541,39 @@ internal sealed partial class MainWindow
     /// </summary>
     private Popup BuildUpdateBadgePopup(Button target)
     {
+        _updateBadgeKickerDot = new Border
+        {
+            Width = 6,
+            Height = 6,
+            CornerRadius = new CornerRadius(3),
+            Background = LauncherTheme.TealBrush,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        _updateBadgeKicker = new TextBlock
+        {
+            Text = Strings.UpdateBadgeCurrentKicker,
+            FontFamily = LauncherTheme.DisplayFont,
+            FontSize = 9.5,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = LauncherTheme.TealBrush,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
         var kicker = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 7,
             Children =
             {
-                new Border
-                {
-                    Width = 6,
-                    Height = 6,
-                    CornerRadius = new CornerRadius(3),
-                    Background = LauncherTheme.AmberBrush,
-                    VerticalAlignment = VerticalAlignment.Center
-                },
-                new TextBlock
-                {
-                    Text = Strings.UpdateBadgeKicker,
-                    FontFamily = LauncherTheme.DisplayFont,
-                    FontSize = 9.5,
-                    FontWeight = FontWeight.SemiBold,
-                    Foreground = LauncherTheme.AmberBrush,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
+                _updateBadgeKickerDot,
+                _updateBadgeKicker
             }
         };
 
         _updateBadgeTitle = new TextBlock
         {
+            Text = Strings.UpdateBadgeCurrentTitle(LauncherVersion),
             TextWrapping = TextWrapping.Wrap,
             FontSize = 14,
             FontFamily = LauncherTheme.DisplayFont,
@@ -568,6 +583,7 @@ internal sealed partial class MainWindow
 
         _updateBadgeNotes = new TextBlock
         {
+            Text = Strings.UpdateBadgeCurrentHint,
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12,
             Foreground = LauncherTheme.MutedBrush
@@ -587,6 +603,8 @@ internal sealed partial class MainWindow
         };
 
         var action = LauncherTheme.MakeButton(Strings.UpdateNow, ActionVariant.Accent);
+        action.IsVisible = false;
+        _updateBadgeAction = action;
 
         var card = new Border
         {
