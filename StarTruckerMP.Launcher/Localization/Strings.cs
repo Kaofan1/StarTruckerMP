@@ -48,9 +48,6 @@ internal static class Strings
 
     public static string Standby => T("Standby", "Gotowy");
 
-    public static string UpdateAvailable(string release) =>
-        T($"Update available · {release}", $"Dostępna aktualizacja · {release}");
-
     // ----- buttons -----
 
     public static string DetectGame => T("Detect game", "Wykryj grę");
@@ -550,22 +547,17 @@ internal static class Strings
         T($"A newer launcher is available: {name} ({tag}). Download: {url}",
             $"Dostępny jest nowszy launcher: {name} ({tag}). Pobierz: {url}");
 
-    public static string CardUpdate => T("NEW RELEASE", "NOWA WERSJA");
-
-    public static string UpdateNow => T("Update now", "Zaktualizuj teraz");
-
-    public static string ReleasePage => T("Release page", "Strona wydania");
-
     public static string UpdateNoNotes =>
         T("This release has no changelog.", "To wydanie nie ma listy zmian.");
 
     public static string UpdateCompareLabel => T("Changes:", "Zmiany:");
 
-    public static string UpdateNotesCaption =>
-        T("Changelog from the GitHub release.", "Lista zmian pochodzi z opisu wydania na GitHubie.");
+    /// <summary>Label of the rail badge, kept to one word so it fits under the icon.</summary>
+    public static string UpdateBadge => T("UPDATE", "AKTUALIZUJ");
 
-    public static string UpdateHint =>
-        T("Download and install this update now", "Pobierz i zainstaluj tę aktualizację teraz");
+    public static string UpdateBadgeHint =>
+        T("Click to download and install this release. Right click opens the release page.",
+            "Kliknij, aby pobrać i zainstalować to wydanie. Prawy przycisk otwiera stronę wydania.");
 
     public static string UpdateDownloading(string release) =>
         T($"Downloading {release}…", $"Pobieram {release}…");

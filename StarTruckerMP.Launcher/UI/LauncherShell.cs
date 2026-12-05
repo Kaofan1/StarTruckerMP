@@ -43,6 +43,12 @@ internal sealed partial class MainWindow
 
     private BootOverlay? _boot;
     private bool _pageShown;
+
+    /// <summary>
+    /// Update notification in the rail, under the launcher mark. It stays hidden until a newer
+    /// release is found, so the dashboard no longer grows a panel of its own when one appears.
+    /// </summary>
+    private Button? _railUpdateButton;
     private OverviewTile? _serverTile;
     private OverviewTile? _clientTile;
     private OverviewTile? _loaderTile;
@@ -412,14 +418,18 @@ internal sealed partial class MainWindow
             }
         };
 
+        _railUpdateButton = BuildRailUpdateButton();
+
         var quit = RailAction(IconKind.Power, Strings.NavQuit, Close);
 
-        var rail = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
+        var rail = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
         rail.Children.Add(brand);
+        rail.Children.Add(_railUpdateButton);
         rail.Children.Add(nav);
         rail.Children.Add(quit);
-        Grid.SetRow(nav, 1);
-        Grid.SetRow(quit, 2);
+        Grid.SetRow(_railUpdateButton, 1);
+        Grid.SetRow(nav, 2);
+        Grid.SetRow(quit, 3);
 
         quit.Margin = new Thickness(0, 0, 0, 14);
         quit.HorizontalAlignment = HorizontalAlignment.Center;
@@ -431,6 +441,94 @@ internal sealed partial class MainWindow
             BorderThickness = new Thickness(0, 0, 1, 0),
             Child = rail
         };
+    }
+
+    /// <summary>
+    /// The pending release as a notification card under the launcher mark: icon, one word and a
+    /// dot, so it reads as a badge instead of a sixth page. Clicking it installs the update.
+    /// </summary>
+    private Button BuildRailUpdateButton()
+    {
+        var amber = new SolidColorBrush(LauncherTheme.AmberColor);
+        var baseBrush = new SolidColorBrush(Color.Parse("#26F2A33C"));
+        var hoverBrush = new SolidColorBrush(Color.Parse("#40F2A33C"));
+
+        var label = new TextBlock
+        {
+            Text = Strings.UpdateBadge,
+            FontFamily = LauncherTheme.DisplayFont,
+            FontSize = 8,
+            FontWeight = FontWeight.Bold,
+            Foreground = LauncherTheme.AmberBrush,
+            Width = 56,
+            TextAlignment = TextAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+
+        var content = new Grid
+        {
+            RowDefinitions = new RowDefinitions("Auto,Auto"),
+            RowSpacing = 3
+        };
+
+        content.Children.Add(LauncherIcons.Create(IconKind.Download, 17, amber));
+        content.Children.Add(label);
+        Grid.SetRow(label, 1);
+
+        var surface = new Border
+        {
+            Width = 62,
+            Height = 50,
+            CornerRadius = new CornerRadius(13),
+            Background = baseBrush,
+            BorderBrush = new SolidColorBrush(Color.Parse("#7AF2A33C")),
+            BorderThickness = new Thickness(1),
+            Child = content
+        };
+
+        // The dot is what makes it read as a notification rather than another navigation entry.
+        var dot = new Border
+        {
+            Width = 7,
+            Height = 7,
+            CornerRadius = new CornerRadius(4),
+            Background = LauncherTheme.TextBrush,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 4, 4, 0),
+            IsHitTestVisible = false
+        };
+
+        var layer = new Grid { Width = 62, Height = 50 };
+        layer.Children.Add(surface);
+        layer.Children.Add(dot);
+
+        var button = new Button
+        {
+            Content = layer,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(0),
+            Cursor = LauncherTheme.HandCursor,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            IsVisible = false
+        };
+
+        LauncherTheme.Flatten(button);
+
+        button.PointerEntered += (_, _) => surface.Background = hoverBrush;
+        button.PointerExited += (_, _) => surface.Background = baseBrush;
+        button.Click += (_, _) => _ = UpdateLauncherAsync();
+
+        // The release page stays reachable without a second button in the rail.
+        button.PointerReleased += (_, e) =>
+        {
+            if (e.InitialPressMouseButton == MouseButton.Right)
+                OpenUpdatePage();
+        };
+
+        ToolTip.SetTip(button, Strings.UpdateBadgeHint);
+        return button;
     }
 
     private Button BuildNavButton(Page page, IconKind icon, string label)
@@ -655,15 +753,11 @@ internal sealed partial class MainWindow
         var shortcuts = SectionHeader(Strings.QuickActionsTitle, null);
         shortcuts.Margin = new Thickness(2, 16, 2, 8);
 
-        _updateCard = BuildUpdateCard();
-        _updateCard.Margin = new Thickness(0, 14, 0, 0);
-
         var stack = new StackPanel
         {
             Children =
             {
                 BuildHero(),
-                _updateCard,
                 overview,
                 tiles,
                 shortcuts,
@@ -777,18 +871,9 @@ internal sealed partial class MainWindow
             Children = { kicker, wordmark, version, status, actions }
         };
 
-        _updateButton.VerticalAlignment = VerticalAlignment.Top;
-        _updateButton.HorizontalAlignment = HorizontalAlignment.Right;
-
-        var layer = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
-            Margin = new Thickness(28, 22)
-        };
+        var layer = new Grid { Margin = new Thickness(28, 22) };
 
         layer.Children.Add(copy);
-        layer.Children.Add(_updateButton);
-        Grid.SetColumn(_updateButton, 1);
 
         return new Border
         {
@@ -1158,38 +1243,6 @@ internal sealed partial class MainWindow
             _sslCheck,
             _closeCheck,
             LauncherTheme.Field(Strings.FieldMicrophone, microphoneRow));
-    }
-
-    /// <summary>
-    /// Release notes for the pending update. The card stays hidden until a newer build
-    /// is found, so the dashboard keeps its normal height when the launcher is current.
-    /// </summary>
-    private Border BuildUpdateCard()
-    {
-        var notes = new ScrollViewer
-        {
-            Content = _updateNotesText,
-            MaxHeight = 160,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
-        };
-
-        var actions = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        actions.Children.Add(_updateNowButton);
-        _releasePageButton.Margin = new Thickness(8, 0, 0, 0);
-        actions.Children.Add(_releasePageButton);
-        Grid.SetColumn(_releasePageButton, 1);
-
-        var card = LauncherTheme.Card(
-            Strings.CardUpdate,
-            null,
-            _updateTitleText,
-            notes,
-            actions,
-            LauncherTheme.Caption(Strings.UpdateNotesCaption));
-
-        card.IsVisible = false;
-        return card;
     }
 
     private Control BuildModCard()

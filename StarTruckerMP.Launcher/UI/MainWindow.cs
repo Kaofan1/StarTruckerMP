@@ -96,39 +96,6 @@ internal sealed partial class MainWindow : Window
         HorizontalAlignment = HorizontalAlignment.Right
     };
 
-    private readonly Button _updateButton = LauncherTheme.MakeButton(
-        "Update available",
-        ActionVariant.Accent,
-        stretch: false);
-
-    private readonly TextBlock _updateTitleText = new()
-    {
-        TextWrapping = TextWrapping.Wrap,
-        FontSize = 14,
-        FontFamily = LauncherTheme.DisplayFont,
-        FontWeight = FontWeight.SemiBold,
-        Foreground = LauncherTheme.TextBrush
-    };
-
-    private readonly TextBlock _updateNotesText = new()
-    {
-        TextWrapping = TextWrapping.Wrap,
-        FontSize = 12,
-        Foreground = LauncherTheme.MutedBrush
-    };
-
-    private readonly Button _updateNowButton = LauncherTheme.MakeButton(
-        Strings.UpdateNow,
-        ActionVariant.Primary,
-        stretch: false);
-
-    private readonly Button _releasePageButton = LauncherTheme.MakeButton(
-        Strings.ReleasePage,
-        ActionVariant.Ghost,
-        stretch: false);
-
-    private Border? _updateCard;
-
     private readonly Button _languageButton = LauncherTheme.MakeButton(
         "English",
         ActionVariant.Ghost,
@@ -360,14 +327,6 @@ internal sealed partial class MainWindow : Window
 
         WireEvents();
 
-        _updateButton.IsVisible = false;
-        _updateButton.HorizontalAlignment = HorizontalAlignment.Right;
-        _updateButton.Margin = new Thickness(0, 2, 0, 0);
-        _updateButton.FontSize = 11.5;
-        _updateButton.Foreground = LauncherTheme.AmberBrush;
-        _updateButton.Click += (_, _) => _ = UpdateLauncherAsync();
-        ToolTip.SetTip(_updateButton, Strings.UpdateHint);
-
         _languageButton.HorizontalAlignment = HorizontalAlignment.Right;
         _languageButton.Margin = new Thickness(0, 0, 0, 2);
         _languageButton.Flyout = BuildLanguageMenu();
@@ -432,8 +391,6 @@ internal sealed partial class MainWindow : Window
         _openPluginsButton.Click += (_, _) => OpenPluginsFolder();
         _refreshPluginsButton.Click += (_, _) => RefreshPlugins();
         _serverPageButton.Click += (_, _) => OpenServerPage();
-        _updateNowButton.Click += async (_, _) => await UpdateLauncherAsync();
-        _releasePageButton.Click += (_, _) => OpenUpdatePage();
         _playButton.Click += async (_, _) => await PlayAsync();
         _openGameFolderButton.Click += (_, _) => OpenPath(_install?.Path);
         _openConfigButton.Click += (_, _) => OpenPath(_install is null ? null : PluginConfigWriter.GetConfigPath(_install.Path));
@@ -818,10 +775,9 @@ internal sealed partial class MainWindow : Window
             if (update is null)
             {
                 _pendingUpdate = null;
-                _updateButton.IsVisible = false;
 
-                if (_updateCard is not null)
-                    _updateCard.IsVisible = false;
+                if (_railUpdateButton is not null)
+                    _railUpdateButton.IsVisible = false;
 
                 // A release can be deleted or rolled back, so the poll keeps running until one
                 // is actually found.
@@ -834,18 +790,7 @@ internal sealed partial class MainWindow : Window
             }
 
             _pendingUpdate = update;
-            _updateButton.Tag = update.PageUrl;
-            // The release name already ends with the published version (StarTruckerMP 1.1.8), so
-            // the card and the banner show it as it is on GitHub.
-            SetButtonText(_updateButton, Strings.UpdateAvailable(update.Name));
-            _updateButton.IsVisible = true;
-            _updateButton.IsEnabled = !_busy;
-
-            _updateTitleText.Text = update.Name;
-            _updateNotesText.Text = FormatNotes(update.Notes);
-
-            if (_updateCard is not null)
-                _updateCard.IsVisible = true;
+            ShowUpdateBadge(update);
 
             // Announced once per release, whether the check ran at boot, on the timer or by hand,
             // so the log always explains where the banner came from. Finding it also stops the
@@ -875,6 +820,40 @@ internal sealed partial class MainWindow : Window
         {
             _updateCheckRunning = false;
         }
+    }
+
+    /// <summary>
+    /// Puts the pending release in the rail badge. The dashboard used to grow a whole card for
+    /// it, which pushed the tiles and shortcuts the player opens the launcher for down the page.
+    /// </summary>
+    private void ShowUpdateBadge(LauncherUpdate update)
+    {
+        if (_railUpdateButton is null)
+            return;
+
+        // The tooltip carries what the card used to show: the release name and the first lines
+        // of its changelog.
+        ToolTip.SetTip(_railUpdateButton, new TextBlock
+        {
+            Text = $"{update.Name}{Environment.NewLine}{ShortNotes(update.Notes)}{Environment.NewLine}{Strings.UpdateBadgeHint}",
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 340,
+            FontSize = 11.5
+        });
+
+        _railUpdateButton.IsVisible = true;
+        _railUpdateButton.IsEnabled = !_busy;
+    }
+
+    /// <summary>First lines of the changelog, so a hover stays a tooltip and not a page.</summary>
+    private static string ShortNotes(string? notes)
+    {
+        var text = FormatNotes(notes);
+        var lines = text.Split(Environment.NewLine);
+
+        return lines.Length <= 4
+            ? text
+            : string.Join(Environment.NewLine, lines.Take(4)) + "…";
     }
 
     /// <summary>
@@ -971,7 +950,8 @@ internal sealed partial class MainWindow : Window
     private async System.Threading.Tasks.Task StageAndRestartAsync(LauncherUpdate update)
     {
         SetBusy(true, Strings.UpdateDownloading(update.Name));
-        _updateButton.IsEnabled = false;
+        if (_railUpdateButton is not null)
+            _railUpdateButton.IsEnabled = false;
 
         try
         {
@@ -988,7 +968,8 @@ internal sealed partial class MainWindow : Window
         {
             _log.Log(Strings.UpdateFailed(exception.Message));
             SetBusy(false, string.Empty);
-            _updateButton.IsEnabled = true;
+            if (_railUpdateButton is not null)
+                _railUpdateButton.IsEnabled = true;
         }
     }
 
@@ -1462,7 +1443,7 @@ internal sealed partial class MainWindow : Window
 
     private void OpenUpdatePage()
     {
-        var url = _updateButton.Tag as string ?? UpdateChecker.ReleasesPageUrl;
+        var url = _pendingUpdate?.PageUrl ?? UpdateChecker.ReleasesPageUrl;
 
         try
         {
@@ -1515,7 +1496,8 @@ internal sealed partial class MainWindow : Window
 
     private void RefreshModState()
     {
-        _updateButton.IsEnabled = !_busy && _pendingUpdate is not null;
+        if (_railUpdateButton is not null)
+            _railUpdateButton.IsEnabled = !_busy && _pendingUpdate is not null;
 
         if (_install is null)
         {
@@ -1913,7 +1895,8 @@ internal sealed partial class MainWindow : Window
         _playButton.IsEnabled = !busy && _install is not null;
         _detectButton.IsEnabled = !busy;
         _browseButton.IsEnabled = !busy;
-        _updateButton.IsEnabled = !busy && _pendingUpdate is not null;
+        if (_railUpdateButton is not null)
+            _railUpdateButton.IsEnabled = !busy && _pendingUpdate is not null;
         _serverToggleButton.IsEnabled = !busy;
         _addPluginButton.IsEnabled = !busy && _install is not null;
         _openPluginsButton.IsEnabled = !busy && _install is not null;
