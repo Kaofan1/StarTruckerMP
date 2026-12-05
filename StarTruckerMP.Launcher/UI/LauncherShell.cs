@@ -627,14 +627,14 @@ internal sealed partial class MainWindow
             }
         };
 
-        // Bottom placement plus the offset puts the popup beside the rail, with its left edge on
-        // the same line as the page content; a centred card under a 44 px icon would start at the
-        // edge of the window.
+        // Bottom placement centres the card under the 44 px icon, so the offset moves it right
+        // until its left edge sits just past the icon: a handful of pixels reads as one control,
+        // while the wider gap it used to have left the card floating over the hero on its own.
         var popup = new Popup
         {
             PlacementTarget = target,
             Placement = PlacementMode.Bottom,
-            HorizontalOffset = 229,
+            HorizontalOffset = 203,
             VerticalOffset = 2,
             IsLightDismissEnabled = true,
             Child = card
