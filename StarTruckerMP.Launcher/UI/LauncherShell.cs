@@ -422,24 +422,32 @@ internal sealed partial class MainWindow
 
         var quit = RailAction(IconKind.Power, Strings.NavQuit, Close);
 
-        var rail = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+        var rail = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
         rail.Children.Add(brand);
-        rail.Children.Add(_railUpdateButton);
         rail.Children.Add(nav);
         rail.Children.Add(quit);
-        Grid.SetRow(_railUpdateButton, 1);
-        Grid.SetRow(nav, 2);
-        Grid.SetRow(quit, 3);
+        Grid.SetRow(nav, 1);
+        Grid.SetRow(quit, 2);
 
         quit.Margin = new Thickness(0, 0, 0, 14);
         quit.HorizontalAlignment = HorizontalAlignment.Center;
+
+        // The badge hangs in its own layer just under the mark (14 + 42 + 16 = 72, plus 2 px
+        // of air), so a pending release never pushes the five pages down: the navigation keeps
+        // the full rail height and stays centred whether the badge is showing or not.
+        _railUpdateButton.VerticalAlignment = VerticalAlignment.Top;
+        _railUpdateButton.Margin = new Thickness(0, 74, 0, 0);
+
+        var column = new Grid();
+        column.Children.Add(rail);
+        column.Children.Add(_railUpdateButton);
 
         return new Border
         {
             Background = new SolidColorBrush(Color.Parse("#F2070B11")),
             BorderBrush = LauncherTheme.EdgeBrush,
             BorderThickness = new Thickness(0, 0, 1, 0),
-            Child = rail
+            Child = column
         };
     }
 
