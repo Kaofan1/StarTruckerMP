@@ -573,10 +573,15 @@ internal sealed partial class MainWindow
             Foreground = LauncherTheme.MutedBrush
         };
 
+        // The bar is drawn over the content, so the text keeps its full column and the bar
+        // lives in the card's right gutter: without the padding the last letters of every
+        // wrapped line disappeared under it once a changelog was long enough to scroll.
         var notes = new ScrollViewer
         {
             Content = _updateBadgeNotes,
             MaxHeight = 220,
+            Margin = new Thickness(0, 0, -12, 0),
+            Padding = new Thickness(0, 0, 12, 0),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         };
