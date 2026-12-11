@@ -33,6 +33,10 @@ internal sealed partial class MainWindow
 
     private const double SidebarWidth = 214;
 
+    /// <summary>One text line of the changelog, and how many of them the card shows before it scrolls.</summary>
+    private const double NotesLineHeight = 17;
+    private const double NotesLines = 12;
+
     private static readonly IBrush NavHoverBrush = new SolidColorBrush(Color.Parse("#12F4EBDB"));
     private static readonly IBrush ActiveNavBrush = new SolidColorBrush(Color.Parse("#1FF5A94C"));
 
@@ -703,19 +707,21 @@ internal sealed partial class MainWindow
             Text = Strings.UpdateBadgeCurrentHint,
             TextWrapping = TextWrapping.Wrap,
             FontSize = 11.5,
-            LineHeight = 17,
+            LineHeight = NotesLineHeight,
             Foreground = LauncherTheme.MutedBrush
         };
 
         // The bar is drawn over the content, so the text keeps its full column and the bar
         // lives in the card's right gutter: without the padding the last letters of every
         // wrapped line disappeared under it once a changelog was long enough to scroll.
+        // The height is a whole number of 17 px lines, so the scroll area can only end between
+        // two lines and never slices the last visible one.
         var notes = new ScrollViewer
         {
             Content = _updateBadgeNotes,
-            MaxHeight = 210,
+            MaxHeight = NotesLines * NotesLineHeight,
             Margin = new Thickness(0, 0, -12, 0),
-            Padding = new Thickness(0, 0, 12, 0),
+            Padding = new Thickness(0, 0, 12, 1),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         };
@@ -735,7 +741,7 @@ internal sealed partial class MainWindow
             BoxShadow = BoxShadows.Parse("0 18 40 0 #8C000000"),
             Child = new StackPanel
             {
-                Spacing = 11,
+                Spacing = 13,
                 Children =
                 {
                     kicker,
