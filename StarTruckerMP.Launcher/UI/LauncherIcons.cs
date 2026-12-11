@@ -26,7 +26,8 @@ internal enum IconKind
     Maximize,
     Restore,
     Close,
-    ChevronDown
+    ChevronDown,
+    Check
 }
 
 /// <summary>
@@ -120,6 +121,8 @@ internal static class LauncherIcons
         IconKind.Restore => "M8 8 H18 V18 H8 Z M8 8 V5.8 H20 V17.6 H18",
 
         IconKind.Close => "M6.6 6.6 L17.4 17.4 M17.4 6.6 L6.6 17.4",
+
+        IconKind.Check => "M6.2 12.4 L10.4 16.6 L18 7.8",
 
         _ => "M7.2 10 L12 14.8 L16.8 10"
     };

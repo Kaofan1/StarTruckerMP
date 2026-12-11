@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Animation;
 using Avalonia;
@@ -69,6 +70,12 @@ internal sealed partial class MainWindow
     private SolidColorBrush? _railUpdateIconBrush;
     private TextBlock? _railUpdateSubtitle;
     private OverviewTile? _serverTile;
+    private Border? _setupBar;
+    private StackPanel? _setupSteps;
+    private TextBlock? _setupCount;
+
+    /// <summary>Last drawn step state, so the three-second polling does not rebuild the strip.</summary>
+    private string? _setupSignature;
 
     /// <summary>Latest live readout of the running server, set by the poll in MainWindow.</summary>
     internal ServerSignal? LiveServerSignal { get; set; }
@@ -959,11 +966,15 @@ internal sealed partial class MainWindow
         var shortcuts = SectionHeader(Strings.QuickActionsTitle, null);
         shortcuts.Margin = new Thickness(0, 18, 0, 10);
 
+        _setupBar = BuildSetupBar();
+        _setupBar.Margin = new Thickness(0, 14, 0, 0);
+
         var stack = new StackPanel
         {
             Children =
             {
                 BuildHero(),
+                _setupBar,
                 overview,
                 tiles,
                 shortcuts,
@@ -973,6 +984,147 @@ internal sealed partial class MainWindow
 
         return Scroll(stack);
     }
+
+    /// <summary>
+    /// The first-run strip: the steps from finding the game to joining a server. It shows only
+    /// while something is missing, so a working setup keeps the dashboard quiet.
+    /// </summary>
+    private Border BuildSetupBar()
+    {
+        _setupSteps = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(16, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        _setupCount = new TextBlock
+        {
+            FontSize = 10,
+            FontFamily = LauncherTheme.MonoFont,
+            Foreground = LauncherTheme.DimBrush,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var title = LauncherTheme.Kicker(Strings.SetupTitle, LauncherTheme.AmberBrush, 9);
+        title.VerticalAlignment = VerticalAlignment.Center;
+
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        row.Children.Add(title);
+        row.Children.Add(_setupSteps);
+        row.Children.Add(_setupCount);
+        Grid.SetColumn(_setupSteps, 1);
+        Grid.SetColumn(_setupCount, 2);
+
+        return new Border
+        {
+            IsVisible = false,
+            Background = new SolidColorBrush(Color.Parse("#12171F")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#3DF2A33C")),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(14, 11),
+            Child = row
+        };
+    }
+
+    /// <summary>Feeds the setup strip from the same state the overview tiles read.</summary>
+    private void RefreshSetupSteps()
+    {
+        if (_setupBar is null || _setupSteps is null || _setupCount is null)
+            return;
+
+        var game = _install is not null;
+        var loader = game && ModInstaller.HasBepInEx(_install!.Path);
+        var client = game && ModInstaller.HasPlugin(_install!.Path) && ModInstaller.HasOverlay(_install!.Path);
+        var server = _localServer?.State == LocalServerState.Running || _dedicatedServer?.State == DedicatedServerState.Running;
+        var ready = game && loader && client && server;
+
+        var signature = $"{game}/{loader}/{client}/{server}";
+        if (signature == _setupSignature)
+            return;
+
+        _setupSignature = signature;
+        _setupBar.IsVisible = !ready;
+
+        var steps = new[] { game, loader, client, server, ready };
+        var labels = new[]
+        {
+            Strings.SetupGame,
+            Strings.SetupLoader,
+            Strings.SetupClient,
+            Strings.SetupServer,
+            Strings.SetupPlay
+        };
+
+        _setupSteps.Children.Clear();
+
+        for (var index = 0; index < labels.Length; index++)
+        {
+            if (index > 0)
+            {
+                _setupSteps.Children.Add(new TextBlock
+                {
+                    Text = "\u2192",
+                    FontSize = 11,
+                    Foreground = LauncherTheme.DimBrush,
+                    Margin = new Thickness(9, 0),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+            }
+
+            _setupSteps.Children.Add(BuildSetupChip(index + 1, labels[index], steps[index]));
+        }
+
+        _setupCount.Text = Strings.SetupProgress(steps.Count(done => done), steps.Length);
+    }
+
+    private static Control BuildSetupChip(int number, string label, bool done)
+    {
+        var accent = done ? LauncherTheme.TealColor : LauncherTheme.AmberColor;
+
+        Control mark = done
+            ? LauncherIcons.Create(IconKind.Check, 10, new SolidColorBrush(accent), thickness: 2.2)
+            : new TextBlock
+            {
+                Text = number.ToString(),
+                FontSize = 9.5,
+                FontFamily = LauncherTheme.MonoFont,
+                Foreground = new SolidColorBrush(accent),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+        return new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                new Border
+                {
+                    Width = 18,
+                    Height = 18,
+                    CornerRadius = new CornerRadius(9),
+                    Background = new SolidColorBrush(Tint(accent, 0x24)),
+                    BorderBrush = new SolidColorBrush(Tint(accent, 0x66)),
+                    BorderThickness = new Thickness(1),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = mark
+                },
+                new TextBlock
+                {
+                    Text = label,
+                    FontSize = 11,
+                    Margin = new Thickness(7, 0, 0, 0),
+                    Foreground = done ? LauncherTheme.MutedBrush : LauncherTheme.TextBrush,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            }
+        };
+    }
+
+    private static Color Tint(Color color, byte alpha) => Color.FromArgb(alpha, color.R, color.G, color.B);
 
     private Control BuildHero()
     {
@@ -1644,6 +1796,8 @@ internal sealed partial class MainWindow
             null,
             online ? Strings.StateOnline : Strings.StateOffline,
             online ? LauncherTheme.TealColor : LauncherTheme.EmberColor);
+
+        RefreshSetupSteps();
 
         var signal = LiveServerSignal;
         _serverTile?.SetCaption(

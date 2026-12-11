@@ -765,6 +765,20 @@ internal static class Strings
 
     public static string OverviewTitle => T("OVERVIEW", "PRZEGLĄD");
 
+    public static string SetupTitle => T("SETUP", "PRZYGOTOWANIE");
+
+    public static string SetupGame => T("Game found", "Gra znaleziona");
+
+    public static string SetupLoader => T("Loader", "Loader");
+
+    public static string SetupClient => T("Client", "Klient");
+
+    public static string SetupServer => T("Server", "Serwer");
+
+    public static string SetupPlay => T("Play", "Graj");
+
+    public static string SetupProgress(int done, int total) => T($"{done} of {total} ready", $"{done} z {total} gotowe");
+
     public static string TileServerTitle => T("Server signal", "Sygnał serwera");
 
     public static string TileServerBadge => T("PORT 7777", "PORT 7777");
