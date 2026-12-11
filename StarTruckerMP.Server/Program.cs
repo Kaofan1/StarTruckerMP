@@ -206,6 +206,9 @@ internal class Program
 
         var app = builder.Build();
 
+        // Process start, so the summary can report uptime instead of only a player count.
+        var startedUtc = DateTime.UtcNow;
+
         App.ServiceProvider = app.Services;
 
         app.UseHttpsRedirection()
@@ -245,8 +248,17 @@ internal class Program
                     online++;
             }
 
+            // The launcher dashboard reads this to show the real load and how long the server
+            // has been up, next to its ONLINE state.
             return Results.Json(
-                new { name = settings.DisplayName, players = online, capacity = (int)settings.MaxPlayers },
+                new
+                {
+                    name = settings.DisplayName,
+                    players = online,
+                    capacity = (int)settings.MaxPlayers,
+                    version = StatusPage.Version,
+                    uptimeSeconds = (int)Math.Max(0, (DateTime.UtcNow - startedUtc).TotalSeconds)
+                },
                 ServerDirectory.JsonOptions);
         });
 

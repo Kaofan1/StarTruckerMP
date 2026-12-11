@@ -772,6 +772,29 @@ internal static class Strings
     public static string TileServerCaption => T(
         "local host on this PC", "host lokalny na tym komputerze");
 
+    /// <summary>Live load of the running server, plus how long it has been up.</summary>
+    public static string TileServerSignal(int players, int capacity, int uptimeSeconds)
+    {
+        var load = T($"{players} of {capacity} players", $"{players} z {capacity} graczy");
+
+        if (uptimeSeconds <= 0)
+            return load;
+
+        return load + " · " + Uptime(uptimeSeconds);
+    }
+
+    private static string Uptime(int uptimeSeconds)
+    {
+        if (uptimeSeconds < 60)
+            return T($"{uptimeSeconds} s", $"{uptimeSeconds} s");
+
+        var minutes = uptimeSeconds / 60;
+        if (minutes < 60)
+            return T($"{minutes} min", $"{minutes} min");
+
+        return T($"{minutes / 60} h {minutes % 60} min", $"{minutes / 60} h {minutes % 60} min");
+    }
+
     public static string TileClientTitle => T("Multiplayer client", "Klient multiplayera");
 
     public static string TileClientCaption => T(

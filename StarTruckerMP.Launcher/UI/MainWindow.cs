@@ -37,6 +37,7 @@ internal sealed partial class MainWindow : Window
     private bool _updateFailureLogged;
     private LocalServerStatus? _localServer;
     private readonly DispatcherTimer _serverTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private bool _serverProbeRunning;
 
     private Border? _statusDot;
 
@@ -1029,6 +1030,61 @@ internal sealed partial class MainWindow : Window
         }
 
         RefreshOverview();
+        ProbeServer();
+    }
+
+    /// <summary>
+    /// Reads the player count and uptime from a running server, so the tile shows the real load
+    /// and not only the fact that a process exists. A server that does not answer keeps the
+    /// process state, because the HTTPS port can be busy for a moment while it starts.
+    /// </summary>
+    private void ProbeServer()
+    {
+        if (_serverProbeRunning)
+            return;
+
+        var pages = new List<string>();
+
+        if (_localServer?.State == LocalServerState.Running)
+            pages.AddRange(ServerProbe.LocalPages(LocalServer.Port));
+
+        if (_dedicatedServer?.State == DedicatedServerState.Running)
+        {
+            var dedicatedPage = _dedicatedServer?.StatusPageUrl ?? DedicatedServer.StatusPageUrl;
+            if (!pages.Contains(dedicatedPage))
+                pages.Add(dedicatedPage);
+        }
+
+        if (pages.Count == 0)
+        {
+            if (LiveServerSignal is not null)
+            {
+                LiveServerSignal = null;
+                RefreshOverview();
+            }
+
+            return;
+        }
+
+        _serverProbeRunning = true;
+
+        _ = System.Threading.Tasks.Task.Run(async () =>
+        {
+            ServerSignal? signal = null;
+            foreach (var page in pages)
+            {
+                signal = await ServerProbe.ReadAsync(page, System.Threading.CancellationToken.None);
+                if (signal is not null)
+                    break;
+            }
+
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                _serverProbeRunning = false;
+                LiveServerSignal = signal;
+                RefreshOverview();
+            });
+        });
     }
 
     /// <summary>

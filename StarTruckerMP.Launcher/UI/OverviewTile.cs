@@ -19,6 +19,7 @@ internal sealed class OverviewTile : Button
     private readonly Border _badge;
     private readonly TextBlock _badgeText;
     private readonly TextBlock _value;
+    private readonly TextBlock _caption;
     private readonly Border _iconFrame;
     private readonly Border _topBar;
     private readonly SolidColorBrush _iconBrush;
@@ -79,7 +80,7 @@ internal sealed class OverviewTile : Button
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        var captionText = new TextBlock
+        _caption = new TextBlock
         {
             Text = caption,
             FontSize = 10.5,
@@ -99,7 +100,7 @@ internal sealed class OverviewTile : Button
         {
             Spacing = 2,
             Margin = new Thickness(0, 14, 0, 0),
-            Children = { _value, captionText }
+            Children = { _value, _caption }
         };
 
         // A lit strip across the top of the tile: the colour of the readout, dimmed to a lamp.
@@ -157,6 +158,9 @@ internal sealed class OverviewTile : Button
         _accent = accent;
         ApplyAccent();
     }
+
+    /// <summary>Replaces the small line under the state, for a live readout of the same tile.</summary>
+    public void SetCaption(string caption) => _caption.Text = caption;
 
     private void ApplyAccent()
     {

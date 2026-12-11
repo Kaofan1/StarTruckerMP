@@ -69,6 +69,9 @@ internal sealed partial class MainWindow
     private SolidColorBrush? _railUpdateIconBrush;
     private TextBlock? _railUpdateSubtitle;
     private OverviewTile? _serverTile;
+
+    /// <summary>Latest live readout of the running server, set by the poll in MainWindow.</summary>
+    internal ServerSignal? LiveServerSignal { get; set; }
     private OverviewTile? _clientTile;
     private OverviewTile? _loaderTile;
 
@@ -1641,6 +1644,12 @@ internal sealed partial class MainWindow
             null,
             online ? Strings.StateOnline : Strings.StateOffline,
             online ? LauncherTheme.TealColor : LauncherTheme.EmberColor);
+
+        var signal = LiveServerSignal;
+        _serverTile?.SetCaption(
+            online && signal is not null
+                ? Strings.TileServerSignal(signal.Players, signal.Capacity, signal.UptimeSeconds)
+                : Strings.TileServerCaption);
 
         var hasClient = _install is not null && ModInstaller.HasPlugin(_install.Path);
         var hasOverlay = _install is not null && ModInstaller.HasOverlay(_install.Path);

@@ -33,6 +33,9 @@ internal static class LocalServer
     /// <summary>Release tag of the installed package, so a newer release can replace it.</summary>
     private const string InstalledTagFileName = "package-tag.txt";
 
+    /// <summary>Port of both server copies: the game port and the status page share it.</summary>
+    public const int Port = 7777;
+
     /// <summary>Status page of the running server, shown on the card so it opens in one click.</summary>
     public const string StatusPageUrl = "https://localhost:7777/";
 

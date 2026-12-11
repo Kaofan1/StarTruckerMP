@@ -23,6 +23,9 @@ internal static class StatusPage
     private static readonly string ServerVersion =
         Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "unknown";
 
+    /// <summary>Version of this build, also reported by <c>/status/summary</c>.</summary>
+    public static string Version => ServerVersion;
+
     /// <summary>The page follows the browser language: Polish for a Polish Accept-Language, else English.</summary>
     public static bool WantsPolish(HttpContext context) =>
         context.Request.Headers.AcceptLanguage.ToString()
