@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -9,8 +9,8 @@ using StarTruckerMP.Launcher.Localization;
 namespace StarTruckerMP.Launcher.UI;
 
 /// <summary>
-/// One card of the dashboard overview: a technical tag, a large line icon and the state in
-/// big type. Clicking the tile opens the page that owns the state, so the overview doubles
+/// One readout of the dashboard overview: a technical tag, the state in large type and what the
+/// tile is watching. Clicking the tile opens the page that owns the state, so the strip doubles
 /// as navigation.
 /// </summary>
 internal sealed class OverviewTile : Button
@@ -20,6 +20,7 @@ internal sealed class OverviewTile : Button
     private readonly TextBlock _badgeText;
     private readonly TextBlock _value;
     private readonly Border _iconFrame;
+    private readonly Border _topBar;
     private readonly SolidColorBrush _iconBrush;
 
     private Color _accent;
@@ -31,90 +32,93 @@ internal sealed class OverviewTile : Button
 
         _badgeText = new TextBlock
         {
-            FontSize = 9,
-            FontWeight = FontWeight.Bold,
-            FontFamily = LauncherTheme.DisplayFont
+            FontSize = 8.5,
+            FontWeight = FontWeight.SemiBold,
+            FontFamily = LauncherTheme.MonoFont,
+            LetterSpacing = 1.2,
+            VerticalAlignment = VerticalAlignment.Center
         };
 
         _badge = new Border
         {
-            CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(7, 3),
-            HorizontalAlignment = HorizontalAlignment.Left,
+            CornerRadius = new CornerRadius(5),
+            Padding = new Thickness(6, 2),
+            HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
             Child = _badgeText
         };
 
         _iconFrame = new Border
         {
-            Width = 92,
-            Height = 92,
-            CornerRadius = new CornerRadius(24),
-            HorizontalAlignment = HorizontalAlignment.Center,
+            Width = 26,
+            Height = 26,
+            CornerRadius = new CornerRadius(8),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = LauncherIcons.Create(icon, 48, _iconBrush, thickness: 1.3)
+            Child = LauncherIcons.Create(icon, 15, _iconBrush, thickness: 1.7)
+        };
+
+        var titleText = new TextBlock
+        {
+            Text = title,
+            FontSize = 10,
+            FontFamily = LauncherTheme.DisplayFont,
+            FontWeight = FontWeight.Bold,
+            LetterSpacing = 1.1,
+            Foreground = LauncherTheme.MutedBrush,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
         };
 
         _value = new TextBlock
         {
             Text = Strings.StateUnknown,
-            FontSize = 17,
+            FontSize = 23,
             FontFamily = LauncherTheme.MonoFont,
             FontWeight = FontWeight.Bold,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Bottom
+            LetterSpacing = 0.6,
+            VerticalAlignment = VerticalAlignment.Center
         };
 
         var captionText = new TextBlock
         {
             Text = caption,
             FontSize = 10.5,
-            Foreground = LauncherTheme.MutedBrush,
-            TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 186
+            Foreground = LauncherTheme.DimBrush,
+            TextTrimming = TextTrimming.CharacterEllipsis
         };
 
-        var footerLeft = new StackPanel
+        var head = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        head.Children.Add(_iconFrame);
+        head.Children.Add(titleText);
+        head.Children.Add(_badge);
+        Grid.SetColumn(titleText, 1);
+        Grid.SetColumn(_badge, 2);
+        titleText.Margin = new Thickness(10, 0, 8, 0);
+
+        var texts = new StackPanel
         {
             Spacing = 2,
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Children =
-            {
-                new TextBlock
-                {
-                    Text = title,
-                    FontSize = 13.5,
-                    FontFamily = LauncherTheme.DisplayFont,
-                    FontWeight = FontWeight.SemiBold,
-                    Foreground = LauncherTheme.TextBrush
-                },
-                captionText
-            }
+            Margin = new Thickness(0, 14, 0, 0),
+            Children = { _value, captionText }
         };
 
-        var footer = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        footer.Children.Add(footerLeft);
-        footer.Children.Add(_value);
-        Grid.SetColumn(_value, 1);
-
-        var content = new Grid
+        // A lit strip across the top of the tile: the colour of the readout, dimmed to a lamp.
+        _topBar = new Border
         {
-            RowDefinitions = new RowDefinitions("Auto,*,Auto"),
-            RowSpacing = 10
+            Height = 2,
+            CornerRadius = new CornerRadius(1),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Margin = new Thickness(-14, -12, -14, 12),
+            Background = new SolidColorBrush(Fade(accent, 0x66))
         };
 
-        content.Children.Add(_badge);
-        content.Children.Add(_iconFrame);
-        content.Children.Add(footer);
-        Grid.SetRow(_iconFrame, 1);
-        Grid.SetRow(footer, 2);
+        var content = new StackPanel { Children = { _topBar, head, texts } };
 
         _surface = new Border
         {
-            Height = 188,
-            CornerRadius = new CornerRadius(16),
+            CornerRadius = new CornerRadius(13),
             BorderThickness = new Thickness(1),
-            Padding = new Thickness(16, 14),
+            Padding = new Thickness(14, 12),
             Child = content
         };
 
@@ -132,10 +136,10 @@ internal sealed class OverviewTile : Button
         PointerEntered += (_, _) =>
         {
             if (IsEnabled)
-                _surface.BorderBrush = new SolidColorBrush(_accent);
+                _surface.BorderBrush = new SolidColorBrush(Fade(_accent, 0xA6));
         };
 
-        PointerExited += (_, _) => _surface.BorderBrush = new SolidColorBrush(Fade(_accent, 0x38));
+        PointerExited += (_, _) => _surface.BorderBrush = new SolidColorBrush(Fade(_accent, 0x3D));
 
         if (onClick is not null)
             Click += (_, _) => onClick();
@@ -159,9 +163,10 @@ internal sealed class OverviewTile : Button
         _iconBrush.Color = _accent;
         _value.Foreground = new SolidColorBrush(_accent);
         _badgeText.Foreground = new SolidColorBrush(_accent);
-        _badge.Background = new SolidColorBrush(Fade(_accent, 0x24));
-        _iconFrame.Background = new SolidColorBrush(Fade(_accent, 0x12));
-        _surface.BorderBrush = new SolidColorBrush(Fade(_accent, 0x38));
+        _badge.Background = new SolidColorBrush(Fade(_accent, 0x1F));
+        _iconFrame.Background = new SolidColorBrush(Fade(_accent, 0x14));
+        _surface.BorderBrush = new SolidColorBrush(Fade(_accent, 0x33));
+        _topBar.Background = new SolidColorBrush(Fade(_accent, 0x59));
 
         _surface.Background = new LinearGradientBrush
         {
@@ -169,9 +174,9 @@ internal sealed class OverviewTile : Button
             EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
             GradientStops =
             {
-                new GradientStop(Fade(_accent, 0x2C), 0),
-                new GradientStop(Color.Parse("#F2121922"), 0.7),
-                new GradientStop(Color.Parse("#F50E141C"), 1)
+                new GradientStop(Fade(_accent, 0x16), 0),
+                new GradientStop(Color.Parse("#FF0F1720"), 0.55),
+                new GradientStop(Color.Parse("#FF0A1017"), 1)
             }
         };
     }

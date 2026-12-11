@@ -727,6 +727,16 @@ internal static class Strings
 
     public static string NavQuit => T("Close the launcher", "Zamknij launcher");
 
+    public static string NavExit => T("Quit", "Zamknij");
+
+    public static string NavMenu => T("MAIN MENU", "MENU GŁÓWNE");
+
+    public static string NavUpdate => T("Launcher update", "Aktualizacja");
+
+    public static string NavUpdateCurrent => T("newest build", "najnowsza wersja");
+
+    public static string NavUpdateReady => T("new release", "nowa wersja");
+
     public static string PageGameNote => T(
         "Install the client and the loader, then see what the game folder holds.",
         "Zainstaluj klienta i loader, a potem zobacz, co jest w folderze gry.");

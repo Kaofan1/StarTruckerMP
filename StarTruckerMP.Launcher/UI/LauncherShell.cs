@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia.Animation;
@@ -16,8 +16,9 @@ using StarTruckerMP.Launcher.Services;
 namespace StarTruckerMP.Launcher.UI;
 
 /// <summary>
-/// Window shell: custom title bar, the icon rail and the five dashboard pages. The behaviour
-/// (install, servers, plugins, updates) stays in MainWindow.cs; this file only arranges it.
+/// Window shell: custom title bar, the labelled sidebar and the five dashboard pages. The
+/// behaviour (install, servers, plugins, updates) stays in MainWindow.cs; this file only
+/// arranges it.
 /// </summary>
 internal sealed partial class MainWindow
 {
@@ -30,9 +31,10 @@ internal sealed partial class MainWindow
         Settings
     }
 
-    private static readonly IBrush NavHoverBrush = new SolidColorBrush(Color.Parse("#14F2A33C"));
+    private const double SidebarWidth = 214;
 
-    private static readonly IBrush ActiveNavBrush = new SolidColorBrush(Color.Parse("#1FF2A33C"));
+    private static readonly IBrush NavHoverBrush = new SolidColorBrush(Color.Parse("#12F4EBDB"));
+    private static readonly IBrush ActiveNavBrush = new SolidColorBrush(Color.Parse("#1FF5A94C"));
 
     private static string LauncherVersion =>
         typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
@@ -45,12 +47,12 @@ internal sealed partial class MainWindow
     private bool _pageShown;
 
     /// <summary>
-    /// Update card in the rail, under the launcher mark. It is always there: with a newer release
+    /// Launcher update row at the bottom of the sidebar. It is always there: with a newer release
     /// it offers the download, without one it says the running build is the newest.
     /// </summary>
     private Button? _railUpdateButton;
 
-    /// <summary>Release details that open from the badge, so the rail itself stays icons only.</summary>
+    /// <summary>Release details that open from the row, so the sidebar stays navigation only.</summary>
     private Popup? _updateBadgePopup;
     private TextBlock? _updateBadgeKicker;
     private Border? _updateBadgeKickerDot;
@@ -58,9 +60,10 @@ internal sealed partial class MainWindow
     private TextBlock? _updateBadgeNotes;
     private Button? _updateBadgeAction;
 
-    /// <summary>The dot that marks a pending release, and the icon tint that follows the state.</summary>
+    /// <summary>The dot that marks a pending release, the row subtitle and the icon tint.</summary>
     private Border? _railUpdateDot;
     private SolidColorBrush? _railUpdateIconBrush;
+    private TextBlock? _railUpdateSubtitle;
     private OverviewTile? _serverTile;
     private OverviewTile? _clientTile;
     private OverviewTile? _loaderTile;
@@ -76,8 +79,8 @@ internal sealed partial class MainWindow
 
     private readonly Border _heroStatusDot = new()
     {
-        Width = 8,
-        Height = 8,
+        Width = 7,
+        Height = 7,
         CornerRadius = new CornerRadius(4),
         VerticalAlignment = VerticalAlignment.Center,
         Background = LauncherTheme.EmberBrush
@@ -85,9 +88,10 @@ internal sealed partial class MainWindow
 
     private readonly TextBlock _heroStatusText = new()
     {
-        FontSize = 11.5,
+        FontSize = 11,
         FontWeight = FontWeight.SemiBold,
-        FontFamily = LauncherTheme.DisplayFont,
+        FontFamily = LauncherTheme.MonoFont,
+        LetterSpacing = 1.2,
         Foreground = LauncherTheme.AmberBrush,
         VerticalAlignment = VerticalAlignment.Center
     };
@@ -97,8 +101,8 @@ internal sealed partial class MainWindow
         var shell = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
         shell.Children.Add(BuildTitleBar());
 
-        var workspace = new Grid { ColumnDefinitions = new ColumnDefinitions("78,*") };
-        workspace.Children.Add(BuildRail());
+        var workspace = new Grid { ColumnDefinitions = new ColumnDefinitions($"{SidebarWidth},*") };
+        workspace.Children.Add(BuildSidebar());
 
         var body = BuildPages();
         workspace.Children.Add(body);
@@ -125,23 +129,23 @@ internal sealed partial class MainWindow
 
     /// <summary>
     /// The title bar is drawn by the launcher: the window itself has no system chrome, so the
-    /// drag surface, the status pill and the window buttons all belong to the dashboard look.
+    /// drag surface, the brand, the status pill and the window buttons all belong to the look.
     /// </summary>
     private Control BuildTitleBar()
     {
         var mark = new Border
         {
-            Width = 26,
-            Height = 26,
-            CornerRadius = new CornerRadius(7),
+            Width = 28,
+            Height = 28,
+            CornerRadius = new CornerRadius(9),
             Background = LauncherTheme.FieldBrush,
-            BorderBrush = new SolidColorBrush(Color.Parse("#59F2A33C")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#4DF5A94C")),
             BorderThickness = new Thickness(1),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = LogoMark.Create(18)
+            Child = LogoMark.Create(20)
         };
 
-        _versionText.Text = $"Launcher v{LauncherVersion}";
+        _versionText.Text = $"v{LauncherVersion}";
         _versionText.HorizontalAlignment = HorizontalAlignment.Left;
 
         var brand = new StackPanel
@@ -158,13 +162,14 @@ internal sealed partial class MainWindow
                     FontFamily = LauncherTheme.DisplayFont,
                     FontSize = 12,
                     FontWeight = FontWeight.Bold,
+                    LetterSpacing = 1.4,
                     Foreground = LauncherTheme.TextBrush,
                     VerticalAlignment = VerticalAlignment.Center
                 },
                 new Border
                 {
                     Width = 1,
-                    Height = 14,
+                    Height = 12,
                     Background = LauncherTheme.EdgeBrush,
                     VerticalAlignment = VerticalAlignment.Center
                 },
@@ -185,17 +190,17 @@ internal sealed partial class MainWindow
 
         var pill = new Border
         {
-            Background = LauncherTheme.FieldBrush,
+            Background = new SolidColorBrush(Color.Parse("#B3080D14")),
             BorderBrush = LauncherTheme.EdgeBrush,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(9, 4),
+            CornerRadius = new CornerRadius(20),
+            Padding = new Thickness(11, 5),
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
             Child = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
-                Spacing = 7,
+                Spacing = 8,
                 Children = { statusDot, _statusText }
             }
         };
@@ -206,7 +211,7 @@ internal sealed partial class MainWindow
         var controls = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 4,
+            Spacing = 3,
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
@@ -216,7 +221,7 @@ internal sealed partial class MainWindow
                     Width = 1,
                     Height = 16,
                     Background = LauncherTheme.EdgeBrush,
-                    Margin = new Thickness(6, 0),
+                    Margin = new Thickness(7, 0),
                     VerticalAlignment = VerticalAlignment.Center
                 },
                 WindowButton(IconKind.Minimize, () => WindowState = WindowState.Minimized),
@@ -234,9 +239,9 @@ internal sealed partial class MainWindow
 
         var bar = new Border
         {
-            Height = 48,
-            Background = new SolidColorBrush(Color.Parse("#F2070B11")),
-            BorderBrush = LauncherTheme.EdgeBrush,
+            Height = 46,
+            Background = new SolidColorBrush(Color.Parse("#F206090E")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#1A2430")),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(14, 0),
             Child = layout
@@ -267,45 +272,36 @@ internal sealed partial class MainWindow
     /// </summary>
     private Control BuildStatusBar()
     {
-        var label = new TextBlock
-        {
-            Text = Strings.FooterGame,
-            FontSize = 9.5,
-            FontFamily = LauncherTheme.DisplayFont,
-            FontWeight = FontWeight.SemiBold,
-            Foreground = LauncherTheme.MutedBrush,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
         var left = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 9,
+            Spacing = 10,
             VerticalAlignment = VerticalAlignment.Center,
-            Children = { label, _footerPathText }
+            Children = { LauncherTheme.Kicker(Strings.FooterGame, LauncherTheme.DimBrush, 8.5), _footerPathText }
         };
 
         var right = new TextBlock
         {
             Text = $"StarTruckerMP v{LauncherVersion} · github.com/Kaofan1/StarTruckerMP",
-            FontSize = 10,
+            FontSize = 9.5,
             FontFamily = LauncherTheme.MonoFont,
-            Foreground = new SolidColorBrush(Color.Parse("#FF5E6C7A")),
+            LetterSpacing = 0.4,
+            Foreground = LauncherTheme.DimBrush,
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        // A check the player can trigger at any time: the banner only appears while a release
+        // A check the player can trigger at any time: the card only appears while a release
         // is pending, so without this the only way to ask was to wait for the timer.
         var check = LauncherTheme.MakeButton(
             Strings.CheckUpdates,
             ActionVariant.Ghost,
             stretch: false,
-            fontSize: 9.5,
+            fontSize: 9,
             padding: new Thickness(9, 3));
 
         check.FontFamily = LauncherTheme.DisplayFont;
         check.FontWeight = FontWeight.SemiBold;
-        check.Margin = new Thickness(0, 0, 12, 0);
+        check.Margin = new Thickness(0, 0, 14, 0);
         check.VerticalAlignment = VerticalAlignment.Center;
         check.Cursor = LauncherTheme.HandCursor;
         check.Click += (_, _) => _ = CheckForUpdatesAsync(logUpToDate: true);
@@ -325,11 +321,11 @@ internal sealed partial class MainWindow
 
         return new Border
         {
-            Height = 30,
-            Background = new SolidColorBrush(Color.Parse("#F2070B11")),
-            BorderBrush = LauncherTheme.EdgeBrush,
+            Height = 28,
+            Background = new SolidColorBrush(Color.Parse("#F206090E")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#1A2430")),
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(18, 0),
+            Padding = new Thickness(20, 0),
             Child = layout
         };
     }
@@ -363,11 +359,11 @@ internal sealed partial class MainWindow
 
         var surface = new Border
         {
-            Width = 34,
-            Height = 30,
+            Width = 32,
+            Height = 28,
             CornerRadius = new CornerRadius(7),
             Background = Brushes.Transparent,
-            Child = new Grid { Children = { LauncherIcons.Create(icon, 13, brush) } }
+            Child = new Grid { Children = { LauncherIcons.Create(icon, 12, brush) } }
         };
 
         var button = new Button
@@ -384,7 +380,7 @@ internal sealed partial class MainWindow
 
         button.PointerEntered += (_, _) =>
         {
-            surface.Background = new SolidColorBrush(Color.Parse(danger ? "#33E2573F" : "#1AF3E7D0"));
+            surface.Background = new SolidColorBrush(Color.Parse(danger ? "#3DE45B41" : "#1AF4EBDB"));
             brush.Color = danger ? LauncherTheme.DangerColor : LauncherTheme.CreamColor;
         };
 
@@ -398,28 +394,23 @@ internal sealed partial class MainWindow
         return button;
     }
 
-    private Control BuildRail()
+    /// <summary>
+    /// Left sidebar: the five pages as labelled rows, the update row and the quit row. Labels
+    /// make the rail readable in one look, and the column carries the two states a player needs
+    /// without opening a page: whether a release is waiting and how to leave.
+    /// </summary>
+    private Control BuildSidebar()
     {
-        var brand = new Border
+        var menuLabel = new Border
         {
-            Width = 42,
-            Height = 42,
-            CornerRadius = new CornerRadius(13),
-            Background = LauncherTheme.FieldBrush,
-            BorderBrush = new SolidColorBrush(Color.Parse("#4DF2A33C")),
-            BorderThickness = new Thickness(1),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 14, 0, 16),
-            Child = LogoMark.Create(28)
+            Margin = new Thickness(22, 18, 22, 10),
+            Child = LauncherTheme.Kicker(Strings.NavMenu)
         };
 
         var nav = new StackPanel
         {
-            Spacing = 4,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            // Centred in the rail, so the five pages sit in the middle of the left column
-            // instead of hanging under the logo.
-            VerticalAlignment = VerticalAlignment.Center,
+            Spacing = 3,
+            Margin = new Thickness(10, 0),
             Children =
             {
                 BuildNavButton(Page.Home, IconKind.Home, Strings.NavHome),
@@ -432,27 +423,28 @@ internal sealed partial class MainWindow
 
         _railUpdateButton = BuildRailUpdateButton();
 
-        var quit = RailAction(IconKind.Power, Strings.NavQuit, Close);
+        var footer = new Border
+        {
+            BorderBrush = new SolidColorBrush(Color.Parse("#1A2430")),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Padding = new Thickness(10, 10, 10, 12),
+            Child = new StackPanel
+            {
+                Spacing = 2,
+                Children = { _railUpdateButton, BuildQuitRow() }
+            }
+        };
 
         var rail = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
-        rail.Children.Add(brand);
+        rail.Children.Add(menuLabel);
         rail.Children.Add(nav);
-        rail.Children.Add(quit);
+        rail.Children.Add(footer);
         Grid.SetRow(nav, 1);
-        Grid.SetRow(quit, 2);
-
-        quit.Margin = new Thickness(0, 0, 0, 14);
-        quit.HorizontalAlignment = HorizontalAlignment.Center;
-
-        // The badge hangs in its own layer just under the mark (14 + 42 + 16 = 72, plus 2 px
-        // of air), so a pending release never pushes the five pages down: the navigation keeps
-        // the full rail height and stays centred whether the badge is showing or not.
-        _railUpdateButton.VerticalAlignment = VerticalAlignment.Top;
-        _railUpdateButton.Margin = new Thickness(0, 74, 0, 0);
+        Grid.SetRow(footer, 2);
+        nav.VerticalAlignment = VerticalAlignment.Top;
 
         var column = new Grid();
         column.Children.Add(rail);
-        column.Children.Add(_railUpdateButton);
 
         if (_updateBadgePopup is not null)
             column.Children.Add(_updateBadgePopup);
@@ -460,31 +452,97 @@ internal sealed partial class MainWindow
         return new Border
         {
             Background = new SolidColorBrush(Color.Parse("#F2070B11")),
-            BorderBrush = LauncherTheme.EdgeBrush,
+            BorderBrush = new SolidColorBrush(Color.Parse("#1A2430")),
             BorderThickness = new Thickness(0, 0, 1, 0),
             Child = column
         };
     }
 
+    private Control BuildQuitRow()
+    {
+        var iconBrush = new SolidColorBrush(LauncherTheme.MutedColor);
+
+        var surface = new Border
+        {
+            Height = 38,
+            CornerRadius = new CornerRadius(10),
+            Background = Brushes.Transparent,
+            Padding = new Thickness(10, 0),
+            Child = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitions("Auto,*"),
+                Children =
+                {
+                    new Border
+                    {
+                        Width = 18,
+                        Height = 18,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Child = LauncherIcons.Create(IconKind.Power, 16, iconBrush)
+                    },
+                    new TextBlock
+                    {
+                        Text = Strings.NavExit,
+                        FontSize = 12,
+                        FontFamily = LauncherTheme.DisplayFont,
+                        FontWeight = FontWeight.SemiBold,
+                        Foreground = LauncherTheme.MutedBrush,
+                        Margin = new Thickness(11, 0, 0, 0),
+                        VerticalAlignment = VerticalAlignment.Center
+                    }
+                }
+            }
+        };
+
+        if (surface.Child is Grid layout && layout.Children.Count > 1)
+            Grid.SetColumn(layout.Children[1], 1);
+
+        var button = new Button
+        {
+            Content = surface,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(0),
+            Cursor = LauncherTheme.HandCursor,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+
+        LauncherTheme.Flatten(button);
+
+        button.PointerEntered += (_, _) =>
+        {
+            surface.Background = new SolidColorBrush(Color.Parse("#24E45B41"));
+            iconBrush.Color = LauncherTheme.DangerColor;
+        };
+
+        button.PointerExited += (_, _) =>
+        {
+            surface.Background = Brushes.Transparent;
+            iconBrush.Color = LauncherTheme.MutedColor;
+        };
+
+        button.Click += (_, _) => Close();
+        ToolTip.SetTip(button, Strings.NavQuit);
+        return button;
+    }
+
     /// <summary>
-    /// The pending release as an icon under the launcher mark: a download glyph and a dot. The
-    /// details and the actual action live in a popup, so the rail stays a column of icons.
+    /// The launcher update as one sidebar row: a download glyph, its name and the state under
+    /// it. The changelog and the actual action live in a popup beside the row.
     /// </summary>
     private Button BuildRailUpdateButton()
     {
         var iconBrush = new SolidColorBrush(LauncherTheme.AmberColor);
-        var baseBrush = new SolidColorBrush(Color.Parse("#26F2A33C"));
-        var hoverBrush = new SolidColorBrush(Color.Parse("#40F2A33C"));
 
-        var surface = new Border
+        var iconFrame = new Border
         {
-            Width = 44,
-            Height = 44,
-            CornerRadius = new CornerRadius(13),
-            Background = baseBrush,
-            BorderBrush = new SolidColorBrush(Color.Parse("#7AF2A33C")),
-            BorderThickness = new Thickness(1),
-            Child = LauncherIcons.Create(IconKind.Download, 19, iconBrush)
+            Width = 28,
+            Height = 28,
+            CornerRadius = new CornerRadius(8),
+            Background = new SolidColorBrush(Color.Parse("#1FF5A94C")),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = LauncherIcons.Create(IconKind.Download, 15, iconBrush)
         };
 
         _railUpdateIconBrush = iconBrush;
@@ -495,33 +553,90 @@ internal sealed partial class MainWindow
             Width = 7,
             Height = 7,
             CornerRadius = new CornerRadius(4),
-            Background = LauncherTheme.TextBrush,
+            Background = LauncherTheme.AmberBrush,
+            BorderBrush = new SolidColorBrush(Color.Parse("#FF070B11")),
+            BorderThickness = new Thickness(1.5),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, 3, 3, 0),
+            Margin = new Thickness(0, -1, -1, 0),
             IsHitTestVisible = false
         };
 
-        var layer = new Grid { Width = 44, Height = 44 };
-        layer.Children.Add(surface);
-        layer.Children.Add(dot);
         _railUpdateDot = dot;
         dot.IsVisible = false;
 
+        var iconLayer = new Grid { Width = 28, Height = 28, VerticalAlignment = VerticalAlignment.Center };
+        iconLayer.Children.Add(iconFrame);
+        iconLayer.Children.Add(dot);
+
+        _railUpdateSubtitle = new TextBlock
+        {
+            Text = $"v{LauncherVersion}",
+            FontSize = 8.5,
+            FontFamily = LauncherTheme.MonoFont,
+            LetterSpacing = 0.8,
+            Foreground = LauncherTheme.DimBrush,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+
+        var texts = new StackPanel
+        {
+            Spacing = 1,
+            Margin = new Thickness(10, 0, 6, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = Strings.NavUpdate,
+                    FontSize = 11.5,
+                    FontFamily = LauncherTheme.DisplayFont,
+                    FontWeight = FontWeight.SemiBold,
+                    Foreground = LauncherTheme.TextBrush,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                },
+                _railUpdateSubtitle
+            }
+        };
+
+        var chevron = LauncherIcons.Create(IconKind.ChevronDown, 10, LauncherTheme.DimBrush);
+        chevron.RenderTransform = new RotateTransform(-90);
+        chevron.VerticalAlignment = VerticalAlignment.Center;
+
+        var surface = new Border
+        {
+            Height = 48,
+            CornerRadius = new CornerRadius(10),
+            Background = Brushes.Transparent,
+            Padding = new Thickness(9, 0),
+            Child = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
+                Children = { iconLayer, texts, chevron }
+            }
+        };
+
+        if (surface.Child is Grid layout)
+        {
+            Grid.SetColumn(texts, 1);
+            Grid.SetColumn(chevron, 2);
+        }
+
         var button = new Button
         {
-            Content = layer,
+            Content = surface,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             Padding = new Thickness(0),
             Cursor = LauncherTheme.HandCursor,
-            HorizontalAlignment = HorizontalAlignment.Center
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
 
         LauncherTheme.Flatten(button);
 
-        button.PointerEntered += (_, _) => surface.Background = hoverBrush;
-        button.PointerExited += (_, _) => surface.Background = baseBrush;
+        button.PointerEntered += (_, _) => surface.Background = new SolidColorBrush(Color.Parse("#12F4EBDB"));
+        button.PointerExited += (_, _) => surface.Background = Brushes.Transparent;
 
         _updateBadgePopup = BuildUpdateBadgePopup(button);
 
@@ -536,15 +651,16 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>
-    /// What the badge opens: the release name, its changelog and one amber button that installs
-    /// it. A popup instead of a page keeps the update out of the dashboard entirely.
+    /// What the row opens: the release name, its changelog and one amber button that installs
+    /// it. Placement to the right of the row means the card starts where the row ends, whatever
+    /// the sidebar width is.
     /// </summary>
     private Popup BuildUpdateBadgePopup(Button target)
     {
         _updateBadgeKickerDot = new Border
         {
-            Width = 6,
-            Height = 6,
+            Width = 5,
+            Height = 5,
             CornerRadius = new CornerRadius(3),
             Background = LauncherTheme.TealBrush,
             VerticalAlignment = VerticalAlignment.Center
@@ -553,9 +669,10 @@ internal sealed partial class MainWindow
         _updateBadgeKicker = new TextBlock
         {
             Text = Strings.UpdateBadgeCurrentKicker,
-            FontFamily = LauncherTheme.DisplayFont,
-            FontSize = 9.5,
+            FontFamily = LauncherTheme.MonoFont,
+            FontSize = 9,
             FontWeight = FontWeight.SemiBold,
+            LetterSpacing = 2,
             Foreground = LauncherTheme.TealBrush,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -563,7 +680,7 @@ internal sealed partial class MainWindow
         var kicker = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 7,
+            Spacing = 8,
             Children =
             {
                 _updateBadgeKickerDot,
@@ -575,7 +692,7 @@ internal sealed partial class MainWindow
         {
             Text = Strings.UpdateBadgeCurrentTitle(LauncherVersion),
             TextWrapping = TextWrapping.Wrap,
-            FontSize = 14,
+            FontSize = 16,
             FontFamily = LauncherTheme.DisplayFont,
             FontWeight = FontWeight.SemiBold,
             Foreground = LauncherTheme.TextBrush
@@ -585,7 +702,8 @@ internal sealed partial class MainWindow
         {
             Text = Strings.UpdateBadgeCurrentHint,
             TextWrapping = TextWrapping.Wrap,
-            FontSize = 12,
+            FontSize = 11.5,
+            LineHeight = 17,
             Foreground = LauncherTheme.MutedBrush
         };
 
@@ -595,7 +713,7 @@ internal sealed partial class MainWindow
         var notes = new ScrollViewer
         {
             Content = _updateBadgeNotes,
-            MaxHeight = 220,
+            MaxHeight = 210,
             Margin = new Thickness(0, 0, -12, 0),
             Padding = new Thickness(0, 0, 12, 0),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -608,15 +726,16 @@ internal sealed partial class MainWindow
 
         var card = new Border
         {
-            Width = 340,
+            Width = 344,
             Background = LauncherTheme.CardBrush,
-            BorderBrush = new SolidColorBrush(Color.Parse("#40F2A33C")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#4DF5A94C")),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(15),
-            Padding = new Thickness(16, 14),
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(18, 16),
+            BoxShadow = BoxShadows.Parse("0 18 40 0 #8C000000"),
             Child = new StackPanel
             {
-                Spacing = 10,
+                Spacing = 11,
                 Children =
                 {
                     kicker,
@@ -627,15 +746,12 @@ internal sealed partial class MainWindow
             }
         };
 
-        // Bottom placement centres the card under the 44 px icon, so the offset moves it right
-        // until its left edge sits just past the icon: a handful of pixels reads as one control,
-        // while the wider gap it used to have left the card floating over the hero on its own.
         var popup = new Popup
         {
             PlacementTarget = target,
-            Placement = PlacementMode.Bottom,
-            HorizontalOffset = 203,
-            VerticalOffset = 2,
+            Placement = PlacementMode.Right,
+            HorizontalOffset = 10,
+            VerticalOffset = 6,
             IsLightDismissEnabled = true,
             Child = card
         };
@@ -652,37 +768,42 @@ internal sealed partial class MainWindow
     private Button BuildNavButton(Page page, IconKind icon, string label)
     {
         var iconBrush = new SolidColorBrush(LauncherTheme.MutedColor);
+
         var labelText = new TextBlock
         {
             Text = label,
-            FontSize = 9.5,
+            FontSize = 12.5,
             FontFamily = LauncherTheme.DisplayFont,
             FontWeight = FontWeight.SemiBold,
+            LetterSpacing = 0.2,
             Foreground = LauncherTheme.MutedBrush,
-            // A fixed, full-width line keeps the caption centred on the icon instead of
-            // drifting to one side, which is what a shrink-to-fit measure did.
-            Width = 62,
-            TextAlignment = TextAlignment.Center,
+            Margin = new Thickness(11, 0, 8, 0),
             TextTrimming = TextTrimming.CharacterEllipsis,
-            HorizontalAlignment = HorizontalAlignment.Center
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var glyph = new Border
+        {
+            Width = 18,
+            Height = 18,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = LauncherIcons.Create(icon, 17, iconBrush)
         };
 
         var content = new Grid
         {
-            Width = 62,
-            RowDefinitions = new RowDefinitions("Auto,Auto"),
-            RowSpacing = 4,
-            VerticalAlignment = VerticalAlignment.Center
+            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
+            Margin = new Thickness(14, 0, 10, 0)
         };
 
-        content.Children.Add(LauncherIcons.Create(icon, 20, iconBrush));
+        content.Children.Add(glyph);
         content.Children.Add(labelText);
-        Grid.SetRow(labelText, 1);
+        Grid.SetColumn(labelText, 1);
 
         var accent = new Border
         {
             Width = 3,
-            Height = 20,
+            Height = 16,
             CornerRadius = new CornerRadius(2),
             Background = Brushes.Transparent,
             HorizontalAlignment = HorizontalAlignment.Left,
@@ -691,14 +812,13 @@ internal sealed partial class MainWindow
 
         var surface = new Border
         {
-            Width = 62,
-            Height = 56,
-            CornerRadius = new CornerRadius(13),
+            Height = 40,
+            CornerRadius = new CornerRadius(9),
             Background = Brushes.Transparent,
             Child = content
         };
 
-        var stack = new Grid { Width = 62, Height = 56 };
+        var stack = new Grid();
         stack.Children.Add(surface);
         stack.Children.Add(accent);
 
@@ -709,7 +829,8 @@ internal sealed partial class MainWindow
             BorderThickness = new Thickness(0),
             Padding = new Thickness(0),
             Cursor = LauncherTheme.HandCursor,
-            HorizontalAlignment = HorizontalAlignment.Center
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
 
         LauncherTheme.Flatten(button);
@@ -732,51 +853,9 @@ internal sealed partial class MainWindow
         return button;
     }
 
-    /// <summary>Rail button without a page, used for quitting.</summary>
-    private static Button RailAction(IconKind icon, string tooltip, Action onClick)
-    {
-        var brush = new SolidColorBrush(LauncherTheme.MutedColor);
-
-        var surface = new Border
-        {
-            Width = 44,
-            Height = 44,
-            CornerRadius = new CornerRadius(13),
-            Background = Brushes.Transparent,
-            Child = new Grid { Children = { LauncherIcons.Create(icon, 19, brush) } }
-        };
-
-        var button = new Button
-        {
-            Content = surface,
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Padding = new Thickness(0),
-            Cursor = LauncherTheme.HandCursor
-        };
-
-        LauncherTheme.Flatten(button);
-
-        button.PointerEntered += (_, _) =>
-        {
-            surface.Background = new SolidColorBrush(Color.Parse("#26E2573F"));
-            brush.Color = LauncherTheme.DangerColor;
-        };
-
-        button.PointerExited += (_, _) =>
-        {
-            surface.Background = Brushes.Transparent;
-            brush.Color = LauncherTheme.MutedColor;
-        };
-
-        button.Click += (_, _) => onClick();
-        ToolTip.SetTip(button, tooltip);
-        return button;
-    }
-
     private Control BuildPages()
     {
-        var host = new Grid { Margin = new Thickness(20, 16, 20, 18) };
+        var host = new Grid { Margin = new Thickness(22, 18, 22, 20) };
 
         foreach (var page in new[]
                  {
@@ -825,7 +904,7 @@ internal sealed partial class MainWindow
         {
             var active = entry.Page == page;
             entry.Surface.Background = active ? ActiveNavBrush : Brushes.Transparent;
-            entry.Accent.Background = active ? LauncherTheme.AmberBrush : Brushes.Transparent;
+            entry.Accent.Background = active ? LauncherTheme.AccentBarBrush : Brushes.Transparent;
             entry.IconBrush.Color = active ? LauncherTheme.AmberColor : LauncherTheme.MutedColor;
             entry.Label.Foreground = active ? LauncherTheme.AmberBrush : LauncherTheme.MutedBrush;
         }
@@ -858,7 +937,7 @@ internal sealed partial class MainWindow
         _clientTile.SetState($"v{LauncherVersion}", Strings.StateUnknown, LauncherTheme.MutedColor);
         _loaderTile.SetState(Strings.TileLoaderBadge, Strings.StateUnknown, LauncherTheme.MutedColor);
 
-        var tiles = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*"), ColumnSpacing = 14 };
+        var tiles = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*"), ColumnSpacing = 12 };
         tiles.Children.Add(_serverTile);
         tiles.Children.Add(_clientTile);
         tiles.Children.Add(_loaderTile);
@@ -866,10 +945,10 @@ internal sealed partial class MainWindow
         Grid.SetColumn(_loaderTile, 2);
 
         var overview = SectionHeader(Strings.OverviewTitle, $"v{LauncherVersion}");
-        overview.Margin = new Thickness(2, 12, 2, 8);
+        overview.Margin = new Thickness(0, 16, 0, 10);
 
         var shortcuts = SectionHeader(Strings.QuickActionsTitle, null);
-        shortcuts.Margin = new Thickness(2, 16, 2, 8);
+        shortcuts.Margin = new Thickness(0, 18, 0, 10);
 
         var stack = new StackPanel
         {
@@ -891,77 +970,67 @@ internal sealed partial class MainWindow
         var kicker = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 8,
+            Spacing = 9,
             Children =
             {
                 new Border
                 {
-                    Width = 22,
+                    Width = 18,
                     Height = 2,
-                    Background = LauncherTheme.AmberBrush,
+                    CornerRadius = new CornerRadius(1),
+                    Background = LauncherTheme.AccentBarBrush,
                     VerticalAlignment = VerticalAlignment.Center
                 },
-                new TextBlock
-                {
-                    Text = Strings.HeroKicker,
-                    FontSize = 10,
-                    FontFamily = LauncherTheme.DisplayFont,
-                    FontWeight = FontWeight.SemiBold,
-                    Foreground = LauncherTheme.AmberBrush,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
+                LauncherTheme.Kicker(Strings.HeroKicker, LauncherTheme.AmberBrush, 9)
             }
         };
 
-        var wordmark = new Border
+        var wordmark = new StackPanel
         {
-            BorderBrush = new SolidColorBrush(Color.Parse("#59F1E6D2")),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(3),
-            Padding = new Thickness(12, 1, 12, 4),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Child = new StackPanel
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Margin = new Thickness(0, 11, 0, 0),
+            Children =
             {
-                Orientation = Orientation.Horizontal,
-                Children =
+                new TextBlock
                 {
-                    new TextBlock
-                    {
-                        Text = "STAR TRUCKER",
-                        FontFamily = LauncherTheme.DisplayFont,
-                        FontSize = 28,
-                        FontWeight = FontWeight.Bold,
-                        Foreground = LauncherTheme.TextBrush
-                    },
-                    new TextBlock
-                    {
-                        Text = "MP",
-                        FontFamily = LauncherTheme.DisplayFont,
-                        FontSize = 28,
-                        FontWeight = FontWeight.Bold,
-                        Foreground = LauncherTheme.AmberBrush,
-                        Margin = new Thickness(10, 0, 0, 0)
-                    }
+                    Text = "STAR TRUCKER",
+                    FontFamily = LauncherTheme.DisplayFont,
+                    FontSize = 34,
+                    FontWeight = FontWeight.Bold,
+                    LetterSpacing = 0.4,
+                    Foreground = LauncherTheme.TextBrush
+                },
+                new TextBlock
+                {
+                    Text = "MP",
+                    FontFamily = LauncherTheme.DisplayFont,
+                    FontSize = 34,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = LauncherTheme.AmberBrush
                 }
             }
         };
 
         var version = new TextBlock
         {
-            Text = $"MULTIPLAYER · v{LauncherVersion}",
+            Text = $"v{LauncherVersion} · WIN-X64 · STEAM",
             FontFamily = LauncherTheme.MonoFont,
-            FontSize = 10,
-            Foreground = LauncherTheme.MutedBrush
+            FontSize = 9,
+            LetterSpacing = 1.6,
+            Foreground = LauncherTheme.DimBrush,
+            Margin = new Thickness(0, 6, 0, 0)
         };
 
         var status = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 8,
+            Margin = new Thickness(0, 14, 0, 0),
             Children = { _heroStatusDot, _heroStatusText }
         };
 
-        _playButton.Width = 210;
+        _playButton.Width = 200;
         _playButton.HorizontalAlignment = HorizontalAlignment.Left;
 
         var options = LauncherTheme.MakeButton(
@@ -972,32 +1041,31 @@ internal sealed partial class MainWindow
             fontSize: 12);
 
         options.VerticalAlignment = VerticalAlignment.Stretch;
-        options.Margin = new Thickness(10, 0, 0, 0);
+        options.Margin = new Thickness(8, 0, 0, 0);
 
         var actions = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Margin = new Thickness(0, 6, 0, 0),
+            Margin = new Thickness(0, 18, 0, 0),
             Children = { _playButton, options }
         };
 
         var copy = new StackPanel
         {
-            Spacing = 9,
-            MaxWidth = 560,
+            Spacing = 0,
+            MaxWidth = 520,
             VerticalAlignment = VerticalAlignment.Center,
             Children = { kicker, wordmark, version, status, actions }
         };
 
-        var layer = new Grid { Margin = new Thickness(28, 22) };
-
+        var layer = new Grid { Margin = new Thickness(30, 26) };
         layer.Children.Add(copy);
 
         return new Border
         {
-            Height = 248,
-            CornerRadius = new CornerRadius(18),
-            BorderBrush = new SolidColorBrush(Color.Parse("#2EF2A33C")),
+            Height = 252,
+            CornerRadius = new CornerRadius(16),
+            BorderBrush = new SolidColorBrush(Color.Parse("#33F5A94C")),
             BorderThickness = new Thickness(1),
             ClipToBounds = true,
             Child = new Grid { Children = { new HeroPanel(), layer } }
@@ -1033,36 +1101,36 @@ internal sealed partial class MainWindow
     {
         var surface = new Border
         {
-                            Height = 68,
-            CornerRadius = new CornerRadius(14),
+            Height = 64,
+            CornerRadius = new CornerRadius(12),
             Background = LauncherTheme.PanelBrush,
             BorderBrush = LauncherTheme.EdgeBrush,
             BorderThickness = new Thickness(1),
-            Padding = new Thickness(14, 12),
+            Padding = new Thickness(12, 10),
             Child = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") }
         };
 
         var frame = new Border
         {
-            Width = 38,
-            Height = 38,
-            CornerRadius = new CornerRadius(11),
-            Background = new SolidColorBrush(Color.Parse("#1AF2A33C")),
+            Width = 34,
+            Height = 34,
+            CornerRadius = new CornerRadius(9),
+            Background = new SolidColorBrush(Color.Parse("#1AF5A94C")),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = LauncherIcons.Create(icon, 19, LauncherTheme.AmberBrush)
+            Child = LauncherIcons.Create(icon, 17, LauncherTheme.AmberBrush)
         };
 
         var texts = new StackPanel
         {
-            Spacing = 2,
-            Margin = new Thickness(12, 0, 8, 0),
+            Spacing = 1,
+            Margin = new Thickness(11, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
                 new TextBlock
                 {
                     Text = title,
-                    FontSize = 12.5,
+                    FontSize = 12,
                     FontFamily = LauncherTheme.DisplayFont,
                     FontWeight = FontWeight.SemiBold,
                     Foreground = LauncherTheme.TextBrush,
@@ -1071,14 +1139,14 @@ internal sealed partial class MainWindow
                 new TextBlock
                 {
                     Text = caption,
-                    FontSize = 10.5,
-                    Foreground = LauncherTheme.MutedBrush,
+                    FontSize = 10,
+                    Foreground = LauncherTheme.DimBrush,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 }
             }
         };
 
-        var chevron = LauncherIcons.Create(IconKind.ChevronDown, 12, LauncherTheme.MutedBrush);
+        var chevron = LauncherIcons.Create(IconKind.ChevronDown, 11, LauncherTheme.DimBrush);
         chevron.RenderTransform = new RotateTransform(-90);
         chevron.VerticalAlignment = VerticalAlignment.Center;
 
@@ -1154,8 +1222,8 @@ internal sealed partial class MainWindow
         // A single card stretched across the whole window turned the plugin actions into
         // metre-wide bars, so the card keeps a readable width and sits on the left.
         var card = BuildPluginsCard();
-        card.Width = 820;
-        card.MaxWidth = 820;
+        card.Width = 840;
+        card.MaxWidth = 840;
         card.HorizontalAlignment = HorizontalAlignment.Left;
 
         return PageLayout(Strings.NavMods, Strings.PageModsNote, card);
@@ -1183,33 +1251,54 @@ internal sealed partial class MainWindow
         return grid;
     }
 
+    /// <summary>A section label with a hairline that carries the eye to the note on the right.</summary>
     private static Control SectionHeader(string title, string? note)
     {
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
 
-        row.Children.Add(new TextBlock
+        row.Children.Add(new StackPanel
         {
-            Text = title,
-            FontSize = 12,
-            FontFamily = LauncherTheme.DisplayFont,
-            FontWeight = FontWeight.Bold,
-            Foreground = LauncherTheme.TextBrush,
-            VerticalAlignment = VerticalAlignment.Center
+            Orientation = Orientation.Horizontal,
+            Spacing = 9,
+            Children =
+            {
+                new Border
+                {
+                    Width = 2,
+                    Height = 11,
+                    CornerRadius = new CornerRadius(1),
+                    Background = LauncherTheme.AccentBarBrush,
+                    VerticalAlignment = VerticalAlignment.Center
+                },
+                LauncherTheme.PanelTitle(title)
+            }
         });
+
+        var rule = new Border
+        {
+            Height = 1,
+            Background = LauncherTheme.RuleBrush,
+            Margin = new Thickness(12, 0, 12, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        row.Children.Add(rule);
+        Grid.SetColumn(rule, 1);
 
         if (!string.IsNullOrWhiteSpace(note))
         {
             var noteText = new TextBlock
             {
                 Text = note,
-                FontSize = 11,
+                FontSize = 9,
                 FontFamily = LauncherTheme.MonoFont,
-                Foreground = LauncherTheme.MutedBrush,
+                LetterSpacing = 1.2,
+                Foreground = LauncherTheme.DimBrush,
                 VerticalAlignment = VerticalAlignment.Center
             };
 
             row.Children.Add(noteText);
-            Grid.SetColumn(noteText, 1);
+            Grid.SetColumn(noteText, 2);
         }
 
         return row;
@@ -1217,59 +1306,39 @@ internal sealed partial class MainWindow
 
     private static Control PageLayout(string title, string note, Control content)
     {
-        // The amber bar anchors the page title the same way the dot anchors a card heading,
-        // so every screen starts from the same mark instead of a floating text line.
-        var accent = new Border
+        var heading = new StackPanel
         {
-            Width = 3,
-            Height = 34,
-            CornerRadius = new CornerRadius(2),
-            Margin = new Thickness(0, 1, 13, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            Background = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops =
-                {
-                    new GradientStop(LauncherTheme.AmberColor, 0),
-                    new GradientStop(LauncherTheme.EmberColor, 1)
-                }
-            }
-        };
-
-        var texts = new StackPanel
-        {
-            Spacing = 3,
-            VerticalAlignment = VerticalAlignment.Center,
+            Spacing = 0,
+            Margin = new Thickness(0, 2, 0, 18),
             Children =
             {
                 new TextBlock
                 {
                     Text = title,
-                    FontSize = 20,
+                    FontSize = 23,
                     FontFamily = LauncherTheme.DisplayFont,
                     FontWeight = FontWeight.Bold,
+                    LetterSpacing = 0.3,
                     Foreground = LauncherTheme.TextBrush
                 },
                 new TextBlock
                 {
                     Text = note,
                     FontSize = 11.5,
-                    Foreground = LauncherTheme.MutedBrush
+                    Foreground = LauncherTheme.MutedBrush,
+                    Margin = new Thickness(0, 4, 0, 0)
+                },
+                new Border
+                {
+                    Width = 26,
+                    Height = 2,
+                    CornerRadius = new CornerRadius(1),
+                    Background = LauncherTheme.AccentBarBrush,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Margin = new Thickness(0, 10, 0, 0)
                 }
             }
         };
-
-        var heading = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
-            Margin = new Thickness(2, 2, 2, 16)
-        };
-
-        heading.Children.Add(accent);
-        heading.Children.Add(texts);
-        Grid.SetColumn(texts, 1);
 
         return Scroll(new StackPanel { Children = { heading, content } });
     }
@@ -1306,7 +1375,7 @@ internal sealed partial class MainWindow
 
         return LauncherTheme.Card(
             Strings.CardGame,
-            "Steam · appid 2380050",
+            "STEAM · 2380050",
             pathRow,
             LauncherTheme.Caption(Strings.GameCaption));
     }
@@ -1406,7 +1475,7 @@ internal sealed partial class MainWindow
         pluginActions.Children.Add(_removePluginButton);
         Grid.SetColumn(_removePluginButton, 1);
 
-        // A full-width amber bar across an 820 px card shouted louder than the list it belongs
+        // A full-width amber bar across an 840 px card shouted louder than the list it belongs
         // to, so adding a mod is a normal-sized action with the refresh beside it.
         _addPluginButton.HorizontalAlignment = HorizontalAlignment.Left;
         _addPluginButton.Padding = new Thickness(18, 9);
@@ -1482,6 +1551,7 @@ internal sealed partial class MainWindow
     {
         _logBox.Height = double.NaN;
         _logBox.MinHeight = 320;
+        _logBox.CornerRadius = new CornerRadius(10);
 
         return LauncherTheme.Card(
             Strings.CardLog,

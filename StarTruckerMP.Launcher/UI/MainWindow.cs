@@ -862,6 +862,15 @@ internal sealed partial class MainWindow : Window
         if (_railUpdateDot is not null)
             _railUpdateDot.IsVisible = hasUpdate;
 
+        // The sidebar row says the state in one word: a release is waiting, or this build is it.
+        if (_railUpdateSubtitle is not null)
+        {
+            _railUpdateSubtitle.Text = hasUpdate
+                ? Strings.NavUpdateReady
+                : $"v{UpdateChecker.CurrentVersion.ToString(3)}";
+            _railUpdateSubtitle.Foreground = hasUpdate ? LauncherTheme.AmberBrush : LauncherTheme.DimBrush;
+        }
+
         if (_railUpdateIconBrush is not null)
             _railUpdateIconBrush.Color = hasUpdate ? LauncherTheme.AmberColor : LauncherTheme.TealColor;
 

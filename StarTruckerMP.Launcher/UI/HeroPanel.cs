@@ -6,14 +6,13 @@ using Avalonia.Media;
 namespace StarTruckerMP.Launcher.UI;
 
 /// <summary>
-/// Backdrop of the dashboard banner: deep space, a warm glow, a hauler gate drawn from
-/// rings and ticks, and a scrim on the left so the title and the PLAY button always read.
-/// Everything is drawn from shapes, so the banner needs no artwork and stays sharp.
+/// Backdrop of the dashboard banner: a night sky, two orbit arcs, a beacon with its glow rings
+/// and a planet limb along the bottom. Everything is drawn from shapes, so the banner needs no
+/// artwork and stays sharp at any window size.
 /// </summary>
 internal sealed class HeroPanel : Control
 {
-    private const int StarCount = 120;
-    private const int TickCount = 64;
+    private const int StarCount = 110;
     private const int Seed = 2380051;
 
     private static readonly Star[] Stars = BuildStars();
@@ -21,38 +20,38 @@ internal sealed class HeroPanel : Control
     private static readonly IBrush Sky = new LinearGradientBrush
     {
         StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-        EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+        EndPoint = new RelativePoint(0.7, 1, RelativeUnit.Relative),
         GradientStops =
         {
-            new GradientStop(Color.Parse("#FF060A11"), 0),
-            new GradientStop(Color.Parse("#FF0B1522"), 0.55),
-            new GradientStop(Color.Parse("#FF080F18"), 1)
+            new GradientStop(Color.Parse("#FF05080D"), 0),
+            new GradientStop(Color.Parse("#FF0B1420"), 0.5),
+            new GradientStop(Color.Parse("#FF070C13"), 1)
         }
     };
 
     private static readonly IBrush WarmGlow = new RadialGradientBrush
     {
-        Center = new RelativePoint(0.78, 0.48, RelativeUnit.Relative),
-        GradientOrigin = new RelativePoint(0.78, 0.48, RelativeUnit.Relative),
-        RadiusX = new RelativeScalar(0.55, RelativeUnit.Relative),
+        Center = new RelativePoint(0.8, 0.4, RelativeUnit.Relative),
+        GradientOrigin = new RelativePoint(0.8, 0.4, RelativeUnit.Relative),
+        RadiusX = new RelativeScalar(0.48, RelativeUnit.Relative),
         RadiusY = new RelativeScalar(0.95, RelativeUnit.Relative),
         GradientStops =
         {
-            new GradientStop(Color.Parse("#4DF2A33C"), 0),
-            new GradientStop(Color.Parse("#140E1620"), 0.55),
+            new GradientStop(Color.Parse("#70F5A94C"), 0),
+            new GradientStop(Color.Parse("#1A0E1620"), 0.5),
             new GradientStop(Color.Parse("#00060A11"), 1)
         }
     };
 
     private static readonly IBrush CoolGlow = new RadialGradientBrush
     {
-        Center = new RelativePoint(0.98, 0.95, RelativeUnit.Relative),
-        GradientOrigin = new RelativePoint(0.98, 0.95, RelativeUnit.Relative),
-        RadiusX = new RelativeScalar(0.45, RelativeUnit.Relative),
-        RadiusY = new RelativeScalar(0.7, RelativeUnit.Relative),
+        Center = new RelativePoint(0.96, 0.02, RelativeUnit.Relative),
+        GradientOrigin = new RelativePoint(0.96, 0.02, RelativeUnit.Relative),
+        RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
+        RadiusY = new RelativeScalar(0.6, RelativeUnit.Relative),
         GradientStops =
         {
-            new GradientStop(Color.Parse("#2E5BC8B0"), 0),
+            new GradientStop(Color.Parse("#2E7CA8EA"), 0),
             new GradientStop(Color.Parse("#00060A11"), 1)
         }
     };
@@ -63,41 +62,60 @@ internal sealed class HeroPanel : Control
         EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
         GradientStops =
         {
-            new GradientStop(Color.Parse("#F2050910"), 0),
-            new GradientStop(Color.Parse("#E6050910"), 0.34),
-            new GradientStop(Color.Parse("#00050910"), 0.72)
+            new GradientStop(Color.Parse("#F205080D"), 0),
+            new GradientStop(Color.Parse("#E605080D"), 0.4),
+            new GradientStop(Color.Parse("#0005080D"), 0.74)
         }
     };
 
-    private static readonly IBrush Portal = new SolidColorBrush(Color.Parse("#F0070C13"));
-
-    private static readonly IBrush PortalGlow = new RadialGradientBrush
+    /// <summary>Shade under the copy, so the wordmark reads over the orbit arcs.</summary>
+    private static readonly IBrush BottomShade = new LinearGradientBrush
     {
-        Center = new RelativePoint(0.5, 0.42, RelativeUnit.Relative),
-        GradientOrigin = new RelativePoint(0.5, 0.42, RelativeUnit.Relative),
-        RadiusX = new RelativeScalar(0.75, RelativeUnit.Relative),
-        RadiusY = new RelativeScalar(0.75, RelativeUnit.Relative),
+        StartPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+        EndPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
         GradientStops =
         {
-            new GradientStop(Color.Parse("#3DF2A33C"), 0),
-            new GradientStop(Color.Parse("#00070C13"), 1)
+            new GradientStop(Color.Parse("#C705080D"), 0),
+            new GradientStop(Color.Parse("#0005080D"), 1)
         }
     };
 
-    private static readonly Pen PortalHalo = new(new SolidColorBrush(Color.Parse("#38F3E7D0")), 1);
+    private static readonly Pen OrbitOuter = new(new SolidColorBrush(Color.Parse("#5CF5A94C")), 1.3);
+    private static readonly Pen OrbitMid = new(new SolidColorBrush(Color.Parse("#33F4EBDB")), 1);
+    private static readonly Pen OrbitInner = new(new SolidColorBrush(Color.Parse("#26F5A94C")), 1);
+    private static readonly Pen Beam = new(new SolidColorBrush(Color.Parse("#1AF4EBDB")), 1);
 
-    private static readonly IBrush PortalDot = new SolidColorBrush(Color.Parse("#FFF3E7D0"));
+    private static readonly IBrush Beacon = new SolidColorBrush(Color.Parse("#FFFFE3B8"));
 
-    private static readonly IBrush StarBright = new SolidColorBrush(Color.Parse("#7AF3E7D0"));
-    private static readonly IBrush StarMid = new SolidColorBrush(Color.Parse("#40F3E7D0"));
-    private static readonly IBrush StarWarm = new SolidColorBrush(Color.Parse("#59F2A33C"));
+    private static readonly IBrush BeaconGlow = new RadialGradientBrush
+    {
+        Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+        GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+        RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
+        RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
+        GradientStops =
+        {
+            new GradientStop(Color.Parse("#A6F5A94C"), 0),
+            new GradientStop(Color.Parse("#0005080D"), 1)
+        }
+    };
 
-    private static readonly Pen RingOuter = new(new SolidColorBrush(Color.Parse("#44F2A33C")), 1.2);
-    private static readonly Pen RingInner = new(new SolidColorBrush(Color.Parse("#22F2A33C")), 1);
-    private static readonly Pen RingEdge = new(new SolidColorBrush(Color.Parse("#66F2A33C")), 1.6);
-    private static readonly Pen Crease = new(new SolidColorBrush(Color.Parse("#22F3E7D0")), 1);
-    private static readonly Pen Horizon = new(new SolidColorBrush(Color.Parse("#1AF2A33C")), 1);
-    private static readonly Pen Tick = new(new SolidColorBrush(Color.Parse("#4DF2A33C")), 1);
+    private static readonly IBrush Planet = new LinearGradientBrush
+    {
+        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+        EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+        GradientStops =
+        {
+            new GradientStop(Color.Parse("#FF101A26"), 0),
+            new GradientStop(Color.Parse("#FF070C12"), 1)
+        }
+    };
+
+    private static readonly Pen PlanetRim = new(new SolidColorBrush(Color.Parse("#5CF5A94C")), 1.8);
+
+    private static readonly IBrush StarBright = new SolidColorBrush(Color.Parse("#8CF4EBDB"));
+    private static readonly IBrush StarMid = new SolidColorBrush(Color.Parse("#4DF4EBDB"));
+    private static readonly IBrush StarWarm = new SolidColorBrush(Color.Parse("#66F5A94C"));
 
     public HeroPanel()
     {
@@ -113,7 +131,7 @@ internal sealed class HeroPanel : Control
             return;
 
         var rect = new Rect(bounds.Size);
-        var rounded = new RoundedRect(rect, 18);
+        var rounded = new RoundedRect(rect, 16);
 
         context.DrawRectangle(Sky, null, rounded);
         context.DrawRectangle(WarmGlow, null, rounded);
@@ -126,45 +144,65 @@ internal sealed class HeroPanel : Control
                 new Rect(star.X * bounds.Width, star.Y * bounds.Height, star.Size, star.Size));
         }
 
-        DrawGate(context, bounds.Size);
+        DrawBeams(context, bounds.Size);
+        DrawBeacon(context, bounds.Size);
+        DrawPlanet(context, bounds.Size);
+
+        context.DrawRectangle(BottomShade, null, rounded);
         context.DrawRectangle(Scrim, null, rounded);
     }
 
-    /// <summary>The hauler gate: two rings, tick marks and a dark disc that reads as the portal.</summary>
-    private static void DrawGate(DrawingContext context, Size bounds)
+    /// <summary>Two wide arcs and a beacon: the route the banner is about.</summary>
+    private static void DrawBeacon(DrawingContext context, Size bounds)
     {
-        var center = new Point(bounds.Width * 0.755, bounds.Height * 0.5);
-        var radius = Math.Min(bounds.Height * 0.8, bounds.Width * 0.27);
+        var center = new Point(bounds.Width * 0.79, bounds.Height * 0.44);
+        var radius = Math.Min(bounds.Height * 0.86, bounds.Width * 0.3);
 
         if (radius < 20)
             return;
 
-        context.DrawEllipse(null, RingOuter, center, radius, radius);
-        context.DrawEllipse(null, RingInner, center, radius * 0.8, radius * 0.8);
+        context.DrawEllipse(null, OrbitOuter, center, radius, radius * 0.72);
+        context.DrawEllipse(null, OrbitMid, center, radius * 0.74, radius * 0.53);
+        context.DrawEllipse(null, OrbitInner, center, radius * 0.5, radius * 0.36);
 
-        for (var i = 0; i < TickCount; i++)
+        var glow = radius * 0.34;
+        context.DrawEllipse(BeaconGlow, null, center, glow, glow);
+        context.DrawEllipse(Beacon, null, center, 3.1, 3.1);
+
+        // Four ticks on the widest orbit, like a compass frame around the beacon.
+        for (var i = 0; i < 4; i++)
         {
-            var angle = i * Math.PI * 2 / TickCount;
-            var inner = radius * 0.93;
-            var outer = radius * (i % 8 == 0 ? 1.07 : 1.02);
+            var angle = i * Math.PI / 2 + Math.PI / 4;
+            var x = Math.Cos(angle) * radius;
+            var y = Math.Sin(angle) * radius * 0.72;
 
             context.DrawLine(
-                Tick,
-                new Point(center.X + Math.Cos(angle) * inner, center.Y + Math.Sin(angle) * inner),
-                new Point(center.X + Math.Cos(angle) * outer, center.Y + Math.Sin(angle) * outer));
+                OrbitOuter,
+                new Point(center.X + x * 0.94, center.Y + y * 0.94),
+                new Point(center.X + x * 1.06, center.Y + y * 1.06));
         }
+    }
 
-        context.DrawEllipse(Portal, RingEdge, center, radius * 0.64, radius * 0.64);
-        context.DrawEllipse(PortalGlow, null, center, radius * 0.6, radius * 0.6);
-        context.DrawEllipse(null, Crease, center, radius * 0.66, radius * 0.66);
-        context.DrawEllipse(null, RingInner, center, radius * 0.42, radius * 0.42);
-        context.DrawEllipse(null, PortalHalo, center, radius * 0.26, radius * 0.26);
-        context.DrawEllipse(PortalDot, null, new Point(center.X, center.Y - radius * 0.44), 2.4, 2.4);
+    /// <summary>The limb of a planet along the bottom edge, which grounds the banner.</summary>
+    private static void DrawPlanet(DrawingContext context, Size bounds)
+    {
+        var radius = bounds.Width * 0.82;
+        var center = new Point(bounds.Width * 0.62, bounds.Height + radius * 1.42);
 
-        context.DrawLine(
-            Horizon,
-            new Point(0, bounds.Height * 0.74),
-            new Point(bounds.Width, bounds.Height * 0.74));
+        context.DrawEllipse(Planet, PlanetRim, center, radius, radius);
+    }
+
+    private static void DrawBeams(DrawingContext context, Size bounds)
+    {
+        // Long diagonal light strokes that leave the corner and fade before the copy.
+        for (var i = 0; i < 5; i++)
+        {
+            var offset = i * 26.0;
+            context.DrawLine(
+                Beam,
+                new Point(bounds.Width * 0.52 + offset, bounds.Height),
+                new Point(bounds.Width * 0.92 + offset, 0));
+        }
     }
 
     private static Star[] BuildStars()
@@ -177,7 +215,7 @@ internal sealed class HeroPanel : Control
             var tier = random.Next(0, 3);
             stars[i] = new Star(
                 random.NextDouble(),
-                random.NextDouble() * 0.94,
+                random.NextDouble() * 0.92,
                 tier == 2 ? 1.9 : 0.9 + random.NextDouble() * 0.7,
                 tier);
         }

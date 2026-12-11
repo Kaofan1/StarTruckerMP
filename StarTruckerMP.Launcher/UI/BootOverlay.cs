@@ -26,7 +26,7 @@ internal sealed class BootOverlay : Grid
         Height = 6,
         MinHeight = 6,
         Value = 0,
-        Background = new SolidColorBrush(Color.Parse("#FF1B2430")),
+        Background = new SolidColorBrush(Color.Parse("#FF1A2430")),
         Foreground = LauncherTheme.AmberBrush,
         ShowProgressText = false
     };
@@ -63,7 +63,7 @@ internal sealed class BootOverlay : Grid
 
     public BootOverlay(string version)
     {
-        Background = new SolidColorBrush(Color.Parse("#F5050A10"));
+        Background = new SolidColorBrush(Color.Parse("#F505080D"));
 
         var chips = new StackPanel
         {
@@ -85,7 +85,7 @@ internal sealed class BootOverlay : Grid
             Height = 62,
             CornerRadius = new CornerRadius(18),
             Background = LauncherTheme.FieldBrush,
-            BorderBrush = new SolidColorBrush(Color.Parse("#66F2A33C")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#66F5A94C")),
             BorderThickness = new Thickness(1),
             HorizontalAlignment = HorizontalAlignment.Center,
             Child = LogoMark.Create(40)
@@ -157,13 +157,13 @@ internal sealed class BootOverlay : Grid
                 EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
                 GradientStops =
                 {
-                    new GradientStop(Color.Parse("#FF141C26"), 0),
-                    new GradientStop(Color.Parse("#FF0D131B"), 1)
+                    new GradientStop(Color.Parse("#FF121B25"), 0),
+                    new GradientStop(Color.Parse("#FF0A0F16"), 1)
                 }
             },
-            BorderBrush = new SolidColorBrush(Color.Parse("#FF26313F")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#FF22303D")),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(20),
+            CornerRadius = new CornerRadius(18),
             Padding = new Thickness(30, 26),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
