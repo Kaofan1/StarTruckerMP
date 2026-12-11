@@ -757,6 +757,7 @@ internal sealed partial class MainWindow
                     kicker,
                     _updateBadgeTitle,
                     notes,
+                    _updateProgress,
                     action
                 }
             }
@@ -1599,6 +1600,7 @@ internal sealed partial class MainWindow
             Strings.CardModStatus,
             Strings.ModNote,
             _modStatusText,
+            _modProgress,
             ActionButtons(_installButton, _repairButton, _uninstallButton));
     }
 
@@ -1612,6 +1614,7 @@ internal sealed partial class MainWindow
             Strings.CardLoader,
             Strings.LoaderNote,
             _loaderStatusText,
+            _loaderProgress,
             ActionButtons(_installLoaderButton, _repairLoaderButton, _uninstallLoaderButton),
             LauncherTheme.Caption(Strings.LoaderCaption));
     }

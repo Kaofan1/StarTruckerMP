@@ -41,6 +41,13 @@ internal sealed partial class MainWindow : Window
 
     private Border? _statusDot;
 
+    /// <summary>Download strips of the client card, the loader card and the update card.</summary>
+    private readonly ProgressStrip _modProgress = new();
+    private readonly ProgressStrip _loaderProgress = new();
+    private readonly ProgressStrip _updateProgress = new();
+
+    private static readonly Regex PercentLine = new(@"(\d{1,3})\s*%", RegexOptions.Compiled);
+
     private readonly TextBlock _gamePathText = new()
     {
         TextWrapping = TextWrapping.Wrap,
@@ -467,7 +474,7 @@ internal sealed partial class MainWindow : Window
         SetBusy(true, Strings.ModInstalling);
 
         var gamePath = _install.Path;
-        var progress = new Progress<string>(message => _log.Log(message));
+        var progress = ProgressFor(_modProgress);
 
         try
         {
@@ -491,6 +498,7 @@ internal sealed partial class MainWindow : Window
         }
         finally
         {
+            _modProgress.Clear();
             SetBusy(false, string.Empty);
             RefreshModState();
         }
@@ -508,7 +516,7 @@ internal sealed partial class MainWindow : Window
         SetBusy(true, Strings.LoaderInstalling);
 
         var gamePath = _install.Path;
-        var progress = new Progress<string>(message => _log.Log(message));
+        var progress = ProgressFor(_loaderProgress);
 
         try
         {
@@ -527,6 +535,7 @@ internal sealed partial class MainWindow : Window
         }
         finally
         {
+            _loaderProgress.Clear();
             SetBusy(false, string.Empty);
             RefreshModState();
         }
@@ -979,7 +988,7 @@ internal sealed partial class MainWindow : Window
 
         try
         {
-            await LauncherUpdater.StageAsync(update, new Progress<string>(_log.Log), System.Threading.CancellationToken.None);
+            await LauncherUpdater.StageAsync(update, ProgressFor(_updateProgress), System.Threading.CancellationToken.None);
 
             _log.Log(Strings.UpdateReady(update.Name));
             SetBusy(false, Strings.UpdateReady(update.Name));
@@ -991,10 +1000,29 @@ internal sealed partial class MainWindow : Window
         catch (Exception exception)
         {
             _log.Log(Strings.UpdateFailed(exception.Message));
+            _updateProgress.Clear();
             SetBusy(false, string.Empty);
             if (_railUpdateButton is not null)
                 _railUpdateButton.IsEnabled = true;
         }
+    }
+
+    /// <summary>Progress that also drives the strip of a card, so a long job shows up there.</summary>
+    private IProgress<string> ProgressFor(ProgressStrip strip) =>
+        new Progress<string>(message =>
+        {
+            _log.Log(message);
+            TrackProgress(message, strip);
+        });
+
+    /// <summary>A "… 40%" line fills the strip; any other line keeps it dim and full.</summary>
+    private static void TrackProgress(string message, ProgressStrip strip)
+    {
+        var match = PercentLine.Match(message);
+        if (match.Success && int.TryParse(match.Groups[1].Value, out var percent))
+            strip.SetPercent(percent);
+        else
+            strip.Begin();
     }
 
     /// <summary>Reads the live server state; a timer keeps it current even if the server was started outside the launcher.</summary>
@@ -1324,6 +1352,7 @@ internal sealed partial class MainWindow : Window
         }
         finally
         {
+            _modProgress.Clear();
             SetBusy(false, string.Empty);
             RefreshModState();
         }
@@ -1415,6 +1444,7 @@ internal sealed partial class MainWindow : Window
         }
         finally
         {
+            _loaderProgress.Clear();
             SetBusy(false, string.Empty);
             RefreshModState();
         }
