@@ -201,6 +201,12 @@ internal sealed partial class MainWindow : Window
         stretch: false,
         fontSize: 12);
 
+    /// <summary>
+    /// Status page that answered the last probe, so the button opens an address that works.
+    /// The local copy can listen on the LAN address only, and then localhost answers nothing.
+    /// </summary>
+    private string? _serverPageUrl;
+
     private readonly Button _openGameFolderButton = LauncherTheme.MakeButton(
         Strings.OpenGameFolder,
         ActionVariant.Secondary,
@@ -1072,9 +1078,13 @@ internal sealed partial class MainWindow : Window
             return;
 
         var pages = new List<string>();
+        var localPages = new List<string>();
 
         if (_localServer?.State == LocalServerState.Running)
-            pages.AddRange(ServerProbe.LocalPages(LocalServer.Port));
+        {
+            localPages.AddRange(ServerProbe.LocalPages(LocalServer.Port));
+            pages.AddRange(localPages);
+        }
 
         if (_dedicatedServer?.State == DedicatedServerState.Running)
         {
@@ -1099,17 +1109,24 @@ internal sealed partial class MainWindow : Window
         _ = System.Threading.Tasks.Task.Run(async () =>
         {
             ServerSignal? signal = null;
+            string? answeredPage = null;
             foreach (var page in pages)
             {
                 signal = await ServerProbe.ReadAsync(page, System.Threading.CancellationToken.None);
                 if (signal is not null)
+                {
+                    answeredPage = page;
                     break;
+                }
             }
+
+            var localAnswer = answeredPage is not null && localPages.Contains(answeredPage) ? answeredPage : null;
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 _serverProbeRunning = false;
                 LiveServerSignal = signal;
+                ShowServerPageUrl(localAnswer);
                 RefreshOverview();
             });
         });
@@ -1508,12 +1525,28 @@ internal sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Points the card button at the address that answered, so the click does not go to localhost
+    /// when the server listens on the LAN address only.
+    /// </summary>
+    private void ShowServerPageUrl(string? answeredPage)
+    {
+        if (!string.IsNullOrWhiteSpace(answeredPage))
+            _serverPageUrl = answeredPage;
+
+        var url = _serverPageUrl ?? LocalServer.StatusPageUrl;
+        if ((_serverPageButton.Content as Border)?.Child is TextBlock label && label.Text == url)
+            return;
+
+        SetButtonText(_serverPageButton, url);
+    }
+
     /// <summary>Opens the local server status page in the default browser.</summary>
     private void OpenServerPage()
     {
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(LocalServer.StatusPageUrl)
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_serverPageUrl ?? LocalServer.StatusPageUrl)
             {
                 UseShellExecute = true
             });
